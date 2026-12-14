@@ -33,21 +33,17 @@ func _ready() -> void:
 
 
 ##Aggiunge una riga per ogni richiesta, riuscita o fallita.
-func log_request(npc_id: String, model: String, result: Dictionary) -> void:
+func log_request(npc_id: String, result: LLMResult) -> void:
 	if _file == null:
 		return
 	_file.store_csv_line(PackedStringArray([
 		_session,
 		Time.get_time_string_from_system(),
 		npc_id,
-		model,
-		"ok" if result["ok"] else "errore",
-		result["error"],
-		str(result["elapsed_ms"]),
-		str(result["tokens"]),
+		result.model,
+		"ok" if result.ok else "errore",
+		result.error,
+		str(result.elapsed_ms),
+		str(result.tokens),
 	]), SEP)
 	_file.flush()
-
-func _exit_tree() -> void:
-	if _file != null:
-		_file.close()
