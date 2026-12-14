@@ -17,6 +17,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 LLMClient="*uid://bsbr60p3ffb72"
+MetricsLogger="*uid://bymk7u6b4gu11"
 
 [display]
 

@@ -13,7 +13,13 @@ var _api_key := ""
 func _ready() -> void:
 	_api_key = _load_api_key()
 
-
+##Invia i messaggi e registra l'esito nel log.
+##npc_id indica quale NPC ha fatto la richiesta (colonna "npc" del CSV).
+func chat(messages: Array, npc_id: String = "test") -> Dictionary:
+	var result := await _send(messages)
+	MetricsLogger.log_request(npc_id, MODEL, result)
+	return result
+	
 ##Legge la chiave da secrets.cfg
 func _load_api_key() -> String:
 	if not FileAccess.file_exists(CONFIG_PATH):
@@ -29,13 +35,15 @@ func _load_api_key() -> String:
 	return key
 
 
-##Invia i messaggi al modello e restituisce sempre l'esito
-func chat(messages: Array) -> Dictionary:
+
+##Esegue la richiesta HTTP e restituisce un dizionario con l'esito
+func _send(messages: Array) -> Dictionary:
 	var result := {"ok": false, "content": "", "error": "", "elapsed_ms": 0, "tokens": 0}
 	if _api_key.is_empty():
 		result["error"] = "chiave API mancante"
 		return result
 
+	#Un nodo HTTPRequest nuovo per ogni richiesta, eliminato alla fine
 	var http := HTTPRequest.new()
 	http.timeout = TIMEOUT_SEC
 	add_child(http)
@@ -57,11 +65,11 @@ func chat(messages: Array) -> Dictionary:
 	http.queue_free()
 	result["elapsed_ms"] = Time.get_ticks_msec() - start
 
-	var status: int = response[0]   # esito della connessione
-	var code: int = response[1]     # codice HTTP del server
+	var status: int = response[0]   
+	var code: int = response[1]
 	var text: String = response[3].get_string_from_utf8()
 
-	#Errori
+	#Errori distinti
 	if status != HTTPRequest.RESULT_SUCCESS:
 		result["error"] = "rete assente o timeout (%d)" % status
 		return result
@@ -79,5 +87,5 @@ func chat(messages: Array) -> Dictionary:
 
 	result["ok"] = true
 	result["content"] = data["choices"][0]["message"]["content"]
-	result["tokens"] = data.get("usage", {}).get("total_tokens", 0)
+	result["tokens"] = int(data.get("usage", {}).get("total_tokens", 0))
 	return result
