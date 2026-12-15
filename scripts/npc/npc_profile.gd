@@ -12,7 +12,8 @@ var role: String
 var style: String
 var traits := PackedStringArray()
 var knowledge := PackedStringArray()
-var data: Dictionary = {}  # scheda completa, per i campi specifici di un tipo di NPC
+var actions := PackedStringArray()
+var data: Dictionary = {}
 
 
 ##Legge e controlla una scheda. Restituisce null se il file non è valido.
@@ -39,4 +40,7 @@ static func load_from_file(path: String) -> NpcProfile:
 	profile.style = parsed["stile"]
 	profile.traits = PackedStringArray(parsed.get("carattere", []))
 	profile.knowledge = PackedStringArray(parsed.get("conoscenze", []))
+	profile.actions = PackedStringArray(parsed.get("azioni", []))
+	if not profile.actions.has(NpcReply.NO_ACTION):
+		profile.actions.insert(0, NpcReply.NO_ACTION)
 	return profile

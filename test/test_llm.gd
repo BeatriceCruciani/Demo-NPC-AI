@@ -4,7 +4,7 @@ const PROFILE_PATH := "res://data/npc/test.json"
 const PLAYER_LINES := [
 	"Ciao, mi chiamo Bea.",
 	"Da quanto tempo vivi qui?",
-	"Cosa c'è da vedere nel villaggio?",
+	"Ho perso il mio cane stamattina, sono preoccupata.",
 	"Sai cosa succede nella capitale?",
 	"Ti ricordi come mi chiamo?",
 ]
@@ -22,19 +22,23 @@ func _ready() -> void:
 	for line in PLAYER_LINES:
 		await _say(line)
 
+
 func _say(text: String) -> void:
 	_memory.add_player_message(text)
 	var messages := PromptBuilder.build_messages(_profile, _memory)
 
-	var result := await LLMClient.chat(messages, _profile.id)
+	var result := await LLMClient.chat(messages, _profile.id, true)
 	if not result.ok:
 		print("Errore: %s" % result.error)
 		return
-	_memory.add_npc_message(result.content)
-	print("Giocatore: %s\n%s (%d ms, %d token): %s" % [text, _profile.name, result.elapsed_ms, result.tokens, result.content])
 
-	var previous_summary := _memory.summary
+	var reply := NpcReply.parse(result.content, _profile.actions)
+	_memory.add_npc_message(reply.text)
+	print("Giocatore: %s" % text)
+	print("%s (%d ms, %d token): %s" % [_profile.name, result.elapsed_ms, result.tokens, reply.text])
+	print("   emozione: %s | azione: %s | formato valido: %s" % [reply.emotion, reply.action, reply.format_valid])
+	if not reply.format_valid:
+		print("   problemi: %s" % ", ".join(reply.problems))
+
 	await ConversationSummarizer.compact(_memory, _profile)
-	if _memory.summary != previous_summary:
-		print(">> Nuovo riassunto: %s" % _memory.summary)
 	print("")

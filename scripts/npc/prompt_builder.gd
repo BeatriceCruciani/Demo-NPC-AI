@@ -7,6 +7,7 @@ const GENERAL_RULES := [
 	"Resta sempre nel personaggio.",
 	"Se non sai qualcosa, dillo invece di inventare.",
 	"Parla solo di ciò che il personaggio può sapere.",
+	"Non promettere di fare cose che non rientrano tra le tue azioni: puoi solo parlare e compiere le azioni indicate nel formato.",
 ]
 
 
@@ -26,12 +27,14 @@ static func build_system_prompt(profile: NpcProfile, game_state: Dictionary = {}
 		_list_section("Cosa sai", profile.knowledge),
 		_state_section(game_state),
 		_list_section("Regole", PackedStringArray(GENERAL_RULES)),
+		_format_section(profile),
 	]
 	var filled := PackedStringArray()
 	for section in sections:
 		if not section.is_empty():
 			filled.append(section)
 	return "\n\n".join(filled)
+
 
 
 ##Una sezione con titolo ed elenco puntato
@@ -52,3 +55,12 @@ static func _state_section(game_state: Dictionary) -> String:
 	for key in game_state:
 		lines.append("- %s: %s" % [key, str(game_state[key])])
 	return "\n".join(lines)
+
+##Descrive il formato JSON della risposta, con i valori ammessi presi da NpcReply e dalla scheda.
+static func _format_section(profile: NpcProfile) -> String:
+	return "\n".join(PackedStringArray([
+		"Formato: rispondi solo con un oggetto JSON con questi campi:",
+		"- \"%s\": ciò che dici al giocatore" % NpcReply.FIELD_TEXT,
+		"- \"%s\": una tra %s" % [NpcReply.FIELD_EMOTION, ", ".join(PackedStringArray(NpcReply.EMOTIONS))],
+		"- \"%s\": una tra %s" % [NpcReply.FIELD_ACTION, ", ".join(profile.actions)],
+	]))

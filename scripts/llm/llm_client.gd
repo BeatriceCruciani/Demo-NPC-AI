@@ -14,18 +14,19 @@ func _ready() -> void:
 	_load_backends()
 
 
-##Invia i messaggi al backend indicato e registra l'esito, riuscito o fallito.
-func chat(messages: Array, npc_id: String = "test", backend_name: String = DEFAULT_BACKEND) -> LLMResult:
+##Invia i messaggi al backend indicato e registra l'esito
+##json_output chiede una risposta in formato JSON.
+func chat(messages: Array, npc_id: String = "test", json_output: bool = false,
+		backend_name: String = DEFAULT_BACKEND) -> LLMResult:
 	var backend: LLMBackend = _backends.get(backend_name)
 	var result: LLMResult
 	if backend == null:
 		result = LLMResult.failure("backend '%s' non configurato" % backend_name, "")
 	else:
 		@warning_ignore("redundant_await")
-		result = await backend.send(messages)
+		result = await backend.send(messages, json_output)
 	MetricsLogger.log_request(npc_id, result)
 	return result
-
 
 ##Crea un backend per ogni sezione di backends.cfg.
 func _load_backends() -> void:

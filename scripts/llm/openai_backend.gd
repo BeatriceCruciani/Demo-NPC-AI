@@ -1,9 +1,9 @@
 class_name OpenAIBackend
 extends LLMBackend
 ##Backend per i servizi con API in formato OpenAI
-
 const TYPE := "openai"
 const TIMEOUT_SEC := 15.0
+const JSON_FORMAT := {"type": "json_object"}
 
 var _url: String
 var _api_key: String
@@ -17,14 +17,15 @@ func _init(url: String, model_name: String, api_key: String = "", options: Dicti
 	_options = options
 
 
-func send(messages: Array) -> LLMResult:
+func send(messages: Array, json_output: bool = false) -> LLMResult:
 	#Un nodo HTTPRequest nuovo per ogni richiesta
 	var http := HTTPRequest.new()
 	http.timeout = TIMEOUT_SEC
 	add_child(http)
 
 	var start := Time.get_ticks_msec()
-	var err := http.request(_url, _build_headers(), HTTPClient.METHOD_POST, _build_body(messages))
+	var body := _build_body(messages, json_output)
+	var err := http.request(_url, _build_headers(), HTTPClient.METHOD_POST, body)
 	if err != OK:
 		http.queue_free()
 		return LLMResult.failure("richiesta non inviata (%d)" % err, model)
@@ -34,7 +35,7 @@ func send(messages: Array) -> LLMResult:
 	return _parse_response(response, Time.get_ticks_msec() - start)
 
 
-##La chiave si aggiunge solo se presente
+##La chiave si aggiunge solo se presente.
 func _build_headers() -> PackedStringArray:
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	if not _api_key.is_empty():
@@ -43,16 +44,18 @@ func _build_headers() -> PackedStringArray:
 
 
 ##Corpo della richiesta
-func _build_body(messages: Array) -> String:
+func _build_body(messages: Array, json_output: bool) -> String:
 	var body := {"model": model, "messages": messages}
 	body.merge(_options)
+	if json_output:
+		body["response_format"] = JSON_FORMAT
 	return JSON.stringify(body)
 
 
-##Traduce la risposta HTTP in un LLMResult.
+##Traduce la risposta HTTP in un LLMResult
 func _parse_response(response: Array, elapsed: int) -> LLMResult:
-	var status: int = response[0]   # esito della connessione
-	var code: int = response[1]     # codice HTTP del server
+	var status: int = response[0]
+	var code: int = response[1]
 	if status != HTTPRequest.RESULT_SUCCESS:
 		return LLMResult.failure("rete assente o timeout (%d)" % status, model, elapsed)
 	if code == 429:
