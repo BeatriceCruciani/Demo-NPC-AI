@@ -1,36 +1,40 @@
 extends Node
 
-const SYSTEM_PROMPT := "Sei un mercante di un villaggio. Rispondi in italiano, in massimo due frasi."
+const PROFILE_PATH := "res://data/npc/test.json"
 const PLAYER_LINES := [
 	"Ciao, mi chiamo Bea.",
-	"Cosa vendi?",
-	"Quanto costa il miele?",
-	"Hai anche delle candele?",
+	"Da quanto tempo vivi qui?",
+	"Cosa c'è da vedere nel villaggio?",
+	"Sai cosa succede nella capitale?",
 	"Ti ricordi come mi chiamo?",
 ]
-const WINDOW_SIZE := 4  
+const WINDOW_SIZE := 4
+
+var _profile: NpcProfile
 var _memory := ConversationMemory.new(WINDOW_SIZE)
 
 
 func _ready() -> void:
+	_profile = NpcProfile.load_from_file(PROFILE_PATH)
+	if _profile == null:
+		return
+	print("System prompt generato:\n%s\n" % PromptBuilder.build_system_prompt(_profile))
 	for line in PLAYER_LINES:
 		await _say(line)
 
-##Invia una battuta del giocatore, salva la risposta e compatta la memoria se serve.
 func _say(text: String) -> void:
 	_memory.add_player_message(text)
-	var messages: Array = [ChatMessage.system(SYSTEM_PROMPT)]
-	messages.append_array(_memory.get_context())
+	var messages := PromptBuilder.build_messages(_profile, _memory)
 
-	var result := await LLMClient.chat(messages)
+	var result := await LLMClient.chat(messages, _profile.id)
 	if not result.ok:
 		print("Errore: %s" % result.error)
 		return
 	_memory.add_npc_message(result.content)
-	print("Giocatore: %s\nNPC (%d ms, %d token): %s" % [text, result.elapsed_ms, result.tokens, result.content])
+	print("Giocatore: %s\n%s (%d ms, %d token): %s" % [text, _profile.name, result.elapsed_ms, result.tokens, result.content])
 
 	var previous_summary := _memory.summary
-	await ConversationSummarizer.compact(_memory, "test")
+	await ConversationSummarizer.compact(_memory, _profile)
 	if _memory.summary != previous_summary:
 		print(">> Nuovo riassunto: %s" % _memory.summary)
 	print("")

@@ -6,15 +6,15 @@ extends Node
 const BACKENDS_PATH := "res://data/backends.cfg"
 const SECRETS_PATH := "res://secrets.cfg"
 const DEFAULT_BACKEND := "cloud"
+const OPTIONAL_PARAMS := ["reasoning_effort", "temperature"]
 
-var _backends: Dictionary = {}  #nome del backend -> LLMBackend
-
+var _backends: Dictionary = {}  
 
 func _ready() -> void:
 	_load_backends()
 
 
-##Invia i messaggi al backend indicato e registra l'esito
+##Invia i messaggi al backend indicato e registra l'esito, riuscito o fallito.
 func chat(messages: Array, npc_id: String = "test", backend_name: String = DEFAULT_BACKEND) -> LLMResult:
 	var backend: LLMBackend = _backends.get(backend_name)
 	var result: LLMResult
@@ -50,13 +50,23 @@ func _create_backend(section: String, config: ConfigFile, secrets: ConfigFile) -
 				push_error("LLMClient: chiave mancante per il backend '%s'" % section)
 				return null
 			return OpenAIBackend.new(
-				config.get_value(section, "url"), config.get_value(section, "model"), key)
+				config.get_value(section, "url"), config.get_value(section, "model"),
+				key, _read_options(section, config))
 		_:
 			push_error("LLMClient: tipo di backend sconosciuto '%s' nella sezione '%s'" % [backend_type, section])
 			return null
 
 
-##Carica un file di configurazione
+##Raccoglie i parametri facoltativi presenti nella sezione del backend.
+func _read_options(section: String, config: ConfigFile) -> Dictionary:
+	var options := {}
+	for param in OPTIONAL_PARAMS:
+		if config.has_section_key(section, param):
+			options[param] = config.get_value(section, param)
+	return options
+
+
+##Carica un file di configurazione.
 func _load_config(path: String) -> ConfigFile:
 	if not FileAccess.file_exists(path):
 		push_error("LLMClient: file %s mancante" % path)

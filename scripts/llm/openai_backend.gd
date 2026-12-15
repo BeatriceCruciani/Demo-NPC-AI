@@ -2,17 +2,19 @@ class_name OpenAIBackend
 extends LLMBackend
 ##Backend per i servizi con API in formato OpenAI
 
-const TIMEOUT_SEC := 15.0
 const TYPE := "openai"
+const TIMEOUT_SEC := 15.0
 
 var _url: String
 var _api_key: String
+var _options: Dictionary
 
 
-func _init(url: String, model_name: String, api_key: String = "") -> void:
+func _init(url: String, model_name: String, api_key: String = "", options: Dictionary = {}) -> void:
 	_url = url
 	model = model_name
 	_api_key = api_key
+	_options = options
 
 
 func send(messages: Array) -> LLMResult:
@@ -21,9 +23,8 @@ func send(messages: Array) -> LLMResult:
 	http.timeout = TIMEOUT_SEC
 	add_child(http)
 
-	var body := JSON.stringify({"model": model, "messages": messages})
 	var start := Time.get_ticks_msec()
-	var err := http.request(_url, _build_headers(), HTTPClient.METHOD_POST, body)
+	var err := http.request(_url, _build_headers(), HTTPClient.METHOD_POST, _build_body(messages))
 	if err != OK:
 		http.queue_free()
 		return LLMResult.failure("richiesta non inviata (%d)" % err, model)
@@ -41,7 +42,14 @@ func _build_headers() -> PackedStringArray:
 	return headers
 
 
-##Traduce la risposta HTTP in un LLMResult
+##Corpo della richiesta
+func _build_body(messages: Array) -> String:
+	var body := {"model": model, "messages": messages}
+	body.merge(_options)
+	return JSON.stringify(body)
+
+
+##Traduce la risposta HTTP in un LLMResult.
 func _parse_response(response: Array, elapsed: int) -> LLMResult:
 	var status: int = response[0]   # esito della connessione
 	var code: int = response[1]     # codice HTTP del server

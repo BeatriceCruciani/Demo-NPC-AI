@@ -4,7 +4,7 @@ extends RefCounted
 ##Conserva gli ultimi messaggi e un riassunto di quelli precedenti,
 ##così ogni richiesta al modello resta entro il limite di token.
 
-const SUMMARY_PREFIX := "Riassunto della conversazione precedente: "
+const SUMMARY_PREFIX := "Ciò che ricordi della conversazione finora: "
 
 var max_messages: int
 var summary: String = ""
