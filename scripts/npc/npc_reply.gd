@@ -15,6 +15,7 @@ var text: String = ""
 var emotion: String = DEFAULT_EMOTION
 var action: String = NO_ACTION
 var format_valid: bool = true
+var is_fallback: bool = false
 var problems := PackedStringArray()
 
 
@@ -34,14 +35,21 @@ static func parse(content: String, allowed_actions: PackedStringArray) -> NpcRep
 	reply.action = reply._pick(data, FIELD_ACTION, allowed_actions, NO_ACTION)
 	return reply
 
+##Risposta di riserva, usata quando la richiesta fallisce o il modello non produce testo.
+static func fallback(fallback_text: String, reason: String) -> NpcReply:
+	var reply := NpcReply.new()
+	reply.text = fallback_text
+	reply.is_fallback = true
+	reply._flag("risposta di riserva: " + reason)
+	return reply
 
 ##Legge un campo e controlla che il valore sia tra quelli ammessi.
-func _pick(data: Dictionary, field: String, allowed: PackedStringArray, fallback: String) -> String:
-	var value := str(data.get(field, fallback)).strip_edges().to_lower()
+func _pick(data: Dictionary, field: String, allowed: PackedStringArray, fallback_value: String) -> String:
+	var value := str(data.get(field, fallback_value)).strip_edges().to_lower()
 	if allowed.has(value):
 		return value
-	_flag("%s '%s' non ammessa, usato '%s'" % [field, value, fallback])
-	return fallback
+	_flag("%s '%s' non ammessa, usato '%s'" % [field, value, fallback_value])
+	return fallback_value
 
 
 func _flag(problem: String) -> void:
