@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://dsdcfyubtw1pp"]
 
+[ext_resource type="PackedScene" uid="uid://dq87yucaidhw2" path="res://scenes/npc_character.tscn" id="1_0wfyh"]
 [ext_resource type="PackedScene" uid="uid://cjykexo7p4aee" path="res://scenes/player.tscn" id="1_o5qli"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sgp6g"]
@@ -14,6 +15,9 @@ background_mode = 2
 sky = SubResource("Sky_o5qli")
 
 [node name="Main" type="Node3D" unique_id=949218087]
+
+[node name="Marta" parent="." unique_id=131694891 instance=ExtResource("1_0wfyh")]
+constant_linear_velocity = Vector3(0, 0, -4)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=97879103]
 environment = SubResource("Environment_0wfyh")
