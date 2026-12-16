@@ -2,6 +2,8 @@
 
 [ext_resource type="PackedScene" uid="uid://dq87yucaidhw2" path="res://scenes/npc_character.tscn" id="1_0wfyh"]
 [ext_resource type="PackedScene" uid="uid://cjykexo7p4aee" path="res://scenes/player.tscn" id="1_o5qli"]
+[ext_resource type="PackedScene" uid="uid://opr12qokgoy" path="res://ui/dialogue_panel.tscn" id="3_sugp2"]
+[ext_resource type="Script" uid="uid://b74w6u73j8kva" path="res://scripts/game/dialogue_controller.gd" id="4_jyhfs"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sgp6g"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -32,3 +34,31 @@ use_collision = true
 size = Vector3(20, 0.2, 20)
 
 [node name="Player" parent="." unique_id=2129362953 instance=ExtResource("1_o5qli")]
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=815842233]
+
+[node name="DialoguePanel" parent="HUD" unique_id=1212959957 instance=ExtResource("3_sugp2")]
+
+[node name="InteractionHint" type="Label" parent="HUD" unique_id=1547992210]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -75.0
+offset_top = -58.0
+offset_right = 75.0
+offset_bottom = -35.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 16
+text = "Premi E per parlare"
+horizontal_alignment = 1
+
+[node name="DialogueController" type="Node" parent="." unique_id=564455149 node_paths=PackedStringArray("player", "panel", "hint")]
+script = ExtResource("4_jyhfs")
+player = NodePath("../Player")
+panel = NodePath("../HUD/DialoguePanel")
+hint = NodePath("../HUD/InteractionHint")

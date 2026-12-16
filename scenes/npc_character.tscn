@@ -10,6 +10,9 @@ albedo_color = Color(0.8828576, 0.34702, 0.2155866, 1)
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_vpcpa"]
 
+[sub_resource type="SphereShape3D" id="SphereShape3D_w6thr"]
+radius = 2.5
+
 [node name="NpcCharacter" type="StaticBody3D" unique_id=131694891]
 script = ExtResource("1_5hyqr")
 
@@ -32,3 +35,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
 billboard = 1
 text = "Nome"
 font_size = 48
+
+[node name="InteractionArea" type="Area3D" parent="." unique_id=2119018961]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractionArea" unique_id=273746087]
+shape = SubResource("SphereShape3D_w6thr")
