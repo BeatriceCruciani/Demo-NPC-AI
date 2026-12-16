@@ -7,6 +7,8 @@ signal closed
 const PLAYER_LABEL := "Tu"
 
 var _npc: Npc
+var _last_npc_id := 0          #NPC dell'ultima conversazione: se cambia, la cronologia riparte da zero
+var _awaiting_reply := false   #vero dalla battuta del giocatore all'arrivo della risposta
 
 @onready var _name_label: Label = %NameLabel
 @onready var _history: RichTextLabel = %History
@@ -21,6 +23,9 @@ func _ready() -> void:
 
 ## Apre il pannello per parlare con l'NPC indicato.
 func open(npc: Npc) -> void:
+	if npc.get_instance_id() != _last_npc_id:
+		_history.clear()
+		_last_npc_id = npc.get_instance_id()
 	_npc = npc
 	_name_label.text = npc.profile.name
 	_npc.thinking_started.connect(_on_thinking_started)
@@ -38,12 +43,18 @@ func close() -> void:
 		_npc.reply_ready.disconnect(_on_reply_ready)
 		_npc.turn_finished.disconnect(_on_turn_finished)
 		_npc = null
+	_awaiting_reply = false
 	hide()
 	closed.emit()
 
 
+##Esc chiude il pannello, ma non mentre si aspetta una risposta:
+##chiudendo ora la risposta finirebbe in memoria senza essere mai mostrata.
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):  # tasto Esc
+	if not visible or not event.is_action_pressed("ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	if not _awaiting_reply:
 		close()
 
 
@@ -58,10 +69,12 @@ func _on_text_submitted(text: String) -> void:
 
 
 func _on_thinking_started() -> void:
+	_awaiting_reply = true
 	_set_waiting(true)
 
 
 func _on_reply_ready(reply: NpcReply) -> void:
+	_awaiting_reply = false
 	_status.hide()
 	_append("%s (%s)" % [_npc.profile.name, reply.emotion], reply.text)
 

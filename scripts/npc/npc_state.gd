@@ -11,11 +11,13 @@ var _values: Dictionary = {}
 
 
 func _init(initial_values: Dictionary = {}) -> void:
-	_initial = _normalized(initial_values)
+	_initial = {}
+	for key in initial_values:
+		_initial[key] = _normalized(initial_values[key])
 	reset()
 
 
-## Riporta tutti i valori a quelli iniziali.
+##Riporta tutti i valori a quelli iniziali.
 func reset() -> void:
 	_values = _initial.duplicate(true)
 
@@ -24,15 +26,16 @@ func get_value(key: String, default: Variant = null) -> Variant:
 	return _values.get(key, default)
 
 
-## Aggiorna un valore e avvisa chi ascolta, solo se il valore cambia davvero.
+##Aggiorna un valore e avvisa chi ascolta, solo se il valore cambia davvero.
 func set_value(key: String, value: Variant) -> void:
-	if _values.get(key) == value:
+	value = _normalized(value)
+	if _values.has(key) and typeof(_values[key]) == typeof(value) and _values[key] == value:
 		return
 	_values[key] = value
 	changed.emit(key, value)
 
 
-## Restituisce solo i valori indicati: è ciò che il PromptBuilder mostra al modello.
+##Restituisce solo i valori indicati
 func select(keys: PackedStringArray) -> Dictionary:
 	var selected := {}
 	for key in keys:
@@ -41,12 +44,8 @@ func select(keys: PackedStringArray) -> Dictionary:
 	return selected
 
 
-## Il JSON legge tutti i numeri come decimali (30 diventa 30.0): quelli interi tornano interi.
-static func _normalized(values: Dictionary) -> Dictionary:
-	var result := {}
-	for key in values:
-		var value = values[key]
-		if typeof(value) == TYPE_FLOAT and value == floorf(value):
-			value = int(value)
-		result[key] = value
-	return result
+##Il JSON legge tutti i numeri come decimali
+static func _normalized(value: Variant) -> Variant:
+	if typeof(value) == TYPE_FLOAT and value == floorf(value):
+		return int(value)
+	return value

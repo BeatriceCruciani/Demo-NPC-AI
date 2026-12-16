@@ -14,13 +14,25 @@
 		"Vive nel villaggio da sempre e conosce tutti gli abitanti",
 		"Sa poco di ciò che accade fuori dal villaggio"
 	],
+	"azioni": [
+		{
+			"id": "consegna_sigillo",
+			"richiede": {
+				"livello_rivelazione": { "min": 2 },
+				"sigillo_consegnato": false
+			},
+			"effetti": {
+				"sigillo_consegnato": true
+			}
+		}
+	],
 	"stato": {
 		"iniziale": {
 			"fiducia": 30,
 			"livello_rivelazione": 0,
 			"sigillo_consegnato": false
 		},
-		"nel_prompt": ["fiducia"]
+		"nel_prompt": ["fiducia", "sigillo_consegnato"]
 	},
 	"fiducia": {
 		"variazione_massima": 10,
@@ -37,20 +49,23 @@
 			"ha fretta e pretende risposte",
 			"insiste sullo stesso argomento dopo un rifiuto",
 			"mente o si contraddice"
+		],
+		"guida": [
+			"battuta neutra o di semplice cortesia: 0",
+			"battuta gentile o interessata al villaggio: da +3 a +6",
+			"racconto personale sincero o grande calore: da +7 a +10",
+			"battuta brusca o frettolosa: da -3 a -6",
+			"insulto, pretesa o menzogna: da -7 a -10"
 		]
 	},
 	"rivelazioni": [
 		{
 			"soglia": 50,
-			"testo": "Fai parte dei Viandanti del Vento, 
-			una gilda segreta di viaggiatori. Finora non ne hai parlato con il giocatore:
-			ora puoi accennarne e metterlo alla prova, senza rivelare chi guida la gilda."
+			"testo": "Fai parte dei Viandanti del Vento, una gilda segreta di viaggiatori. Puoi accennarne al giocatore e fargli domande per capire se è affidabile, ma non rivelare chi guida la gilda."
 		},
 		{
 			"soglia": 75,
-			"testo": "Sei il capo dei Viandanti del Vento. Finora hai tenuto nascosto il tuo ruolo:
-				ora che ti fidi del giocatore puoi rivelarlo e consegnargli
-				il sigillo con la rosa dei venti, che gli permette di entrare nella gilda."
+			"testo": "Sei il capo dei Viandanti del Vento e puoi rivelarlo al giocatore. Se sigillo_consegnato è false e il giocatore chiede di entrare nella gilda, digli che sei tu a guidarla e consegnagli il sigillo con la rosa dei venti usando l'azione consegna_sigillo. Se sigillo_consegnato è true, il giocatore fa già parte della gilda: non consegnare di nuovo il sigillo."
 		}
 	]
 }

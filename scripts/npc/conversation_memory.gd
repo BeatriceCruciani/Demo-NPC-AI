@@ -22,11 +22,18 @@ func add_npc_message(text: String) -> void:
 	_messages.append(ChatMessage.assistant(text))
 
 
+##Toglie l'ultima battuta del giocatore se è rimasta senza risposta, per esempio quando
+##la richiesta fallisce. Così la finestra alterna sempre giocatore e NPC.
+func discard_last_player_message() -> void:
+	if not _messages.is_empty() and ChatMessage.role_of(_messages.back()) == ChatMessage.ROLE_USER:
+		_messages.pop_back()
+
+
 ##Messaggi da inviare al modello: riassunto seguito dalla finestra recente.
 func get_context() -> Array[Dictionary]:
 	var context: Array[Dictionary] = []
 	if not summary.is_empty():
-		context.append({"role": "system", "content": "Riassunto della conversazione precedente: " + summary})
+		context.append(ChatMessage.system(SUMMARY_PREFIX + summary))
 	context.append_array(_messages)
 	return context
 
@@ -41,8 +48,7 @@ func take_overflow() -> Array[Dictionary]:
 	return overflow
 
 ##Rimette in testa i messaggi rimossi, nello stesso ordine
-##usato solo se il riassunto non riesce,
-## così nessun messaggio va perso.
+##usato solo se il riassunto non riesce, così nessun messaggio va perso.
 func restore_overflow(messages: Array[Dictionary]) -> void:
 	for i in range(messages.size() - 1, -1, -1):
 		_messages.push_front(messages[i])

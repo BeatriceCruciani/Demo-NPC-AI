@@ -16,6 +16,7 @@ var fallback_text: String
 var traits := PackedStringArray()
 var knowledge := PackedStringArray()
 var actions := PackedStringArray()
+var action_rules: Dictionary = {}
 var initial_state: Dictionary = {}
 var prompt_state_keys := PackedStringArray()
 var data: Dictionary = {}
@@ -46,11 +47,19 @@ static func load_from_file(path: String) -> NpcProfile:
 	profile.fallback_text = parsed.get("risposta_di_riserva", DEFAULT_FALLBACK)
 	profile.traits = PackedStringArray(parsed.get("carattere", []))
 	profile.knowledge = PackedStringArray(parsed.get("conoscenze", []))
-	profile.actions = PackedStringArray(parsed.get("azioni", []))
-	if not profile.actions.has(NpcReply.NO_ACTION):
-		profile.actions.insert(0, NpcReply.NO_ACTION)
+	profile._read_actions(parsed.get("azioni", []))
 
 	var state_data: Dictionary = parsed.get("stato", {})
 	profile.initial_state = state_data.get("iniziale", {})
 	profile.prompt_state_keys = PackedStringArray(state_data.get("nel_prompt", []))
 	return profile
+	
+##Ogni azione può essere solo un nome o un oggetto con id e regole.
+func _read_actions(entries: Array) -> void:
+	actions = PackedStringArray([NpcReply.NO_ACTION])
+	for entry in entries:
+		var action_id: String = entry["id"] if typeof(entry) == TYPE_DICTIONARY else str(entry)
+		if not actions.has(action_id):
+			actions.append(action_id)
+		if typeof(entry) == TYPE_DICTIONARY:
+			action_rules[action_id] = entry

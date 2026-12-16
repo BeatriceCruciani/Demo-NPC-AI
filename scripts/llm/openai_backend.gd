@@ -58,15 +58,39 @@ func _parse_response(response: Array, elapsed: int) -> LLMResult:
 	var code: int = response[1]
 	if status != HTTPRequest.RESULT_SUCCESS:
 		return LLMResult.failure("rete assente o timeout (%d)" % status, model, elapsed)
-	if code == 429:
-		return LLMResult.failure("limite di richieste superato", model, elapsed)
-	if code != 200:
-		return LLMResult.failure("errore HTTP %d" % code, model, elapsed)
 
 	var data = JSON.parse_string(response[3].get_string_from_utf8())
-	if typeof(data) != TYPE_DICTIONARY or not data.has("choices"):
-		return LLMResult.failure("risposta del server non valida", model, elapsed)
+	if code != 200:
+		return LLMResult.failure(_describe_http_error(code, data), model, elapsed)
 
-	var text: String = data["choices"][0]["message"]["content"]
-	var tokens := int(data.get("usage", {}).get("total_tokens", 0))
+	var text = _extract_text(data)
+	if typeof(text) != TYPE_STRING:
+		return LLMResult.failure("risposta del server non valida", model, elapsed)
+	var usage = data.get("usage")
+	var tokens := int(usage.get("total_tokens", 0)) if typeof(usage) == TYPE_DICTIONARY else 0
 	return LLMResult.success(text, model, elapsed, tokens)
+
+
+##Il testo della prima scelta, oppure null se la struttura non è quella attesa
+##(per esempio content nullo quando la risposta viene troncata o rifiutata).
+static func _extract_text(data: Variant) -> Variant:
+	if typeof(data) != TYPE_DICTIONARY:
+		return null
+	var choices = data.get("choices")
+	if typeof(choices) != TYPE_ARRAY or choices.is_empty() or typeof(choices[0]) != TYPE_DICTIONARY:
+		return null
+	var message = choices[0].get("message")
+	if typeof(message) != TYPE_DICTIONARY:
+		return null
+	return message.get("content")
+
+
+##Codice HTTP più il messaggio d'errore del servizio, se presente: spiega per esempio
+##perché una risposta in formato JSON è stata rifiutata.
+static func _describe_http_error(code: int, data: Variant) -> String:
+	var description := "limite di richieste superato" if code == 429 else "errore HTTP %d" % code
+	if typeof(data) == TYPE_DICTIONARY and typeof(data.get("error")) == TYPE_DICTIONARY:
+		var detail := str(data["error"].get("message", ""))
+		if not detail.is_empty():
+			description += ": " + detail
+	return description

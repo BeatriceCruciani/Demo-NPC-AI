@@ -10,7 +10,8 @@ const LOG_SUFFIX := "_riassunto"
 
 ##Se la finestra è piena, unisce il riassunto precedente e i messaggi in eccesso in un nuovo riassunto.
 ##Usa lo stesso backend dell'NPC, così dialogo e riassunti dipendono dallo stesso modello.
-static func compact(memory: ConversationMemory, profile: NpcProfile,
+##Il turno è quello della battuta che ha riempito la finestra: nei registri lega il riassunto a quello scambio.
+static func compact(memory: ConversationMemory, profile: NpcProfile, turn: int,
 		backend_name: String = LLMClient.DEFAULT_BACKEND) -> void:
 	if not memory.is_over_limit():
 		return
@@ -19,7 +20,7 @@ static func compact(memory: ConversationMemory, profile: NpcProfile,
 		ChatMessage.system(INSTRUCTIONS % [profile.name, profile.name, profile.name]),
 		ChatMessage.user(_format(memory.summary, overflow, profile.name)),
 	]
-	var result := await LLMClient.chat(messages, profile.id + LOG_SUFFIX, false, backend_name)
+	var result := await LLMClient.chat(messages, profile.id + LOG_SUFFIX, turn, false, backend_name)
 	if result.ok:
 		memory.summary = result.content
 	else:

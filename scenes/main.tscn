@@ -19,7 +19,6 @@ sky = SubResource("Sky_o5qli")
 [node name="Main" type="Node3D" unique_id=949218087]
 
 [node name="Marta" parent="." unique_id=131694891 instance=ExtResource("1_0wfyh")]
-constant_linear_velocity = Vector3(0, 0, -4)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=97879103]
 environment = SubResource("Environment_0wfyh")
@@ -34,6 +33,7 @@ use_collision = true
 size = Vector3(20, 0.2, 20)
 
 [node name="Player" parent="." unique_id=2129362953 instance=ExtResource("1_o5qli")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=815842233]
 

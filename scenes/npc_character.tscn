@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://ejwyoe576g53" path="res://scripts/game/npc_character.gd" id="1_5hyqr"]
 [ext_resource type="Script" uid="uid://kcuji6pxycfv" path="res://scripts/npc/npc.gd" id="1_xtrxv"]
+[ext_resource type="Script" uid="uid://pa26ji8orpub" path="res://scripts/game/trust_bar.gd" id="3_cst7n"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_vpcpa"]
 
@@ -27,11 +28,11 @@ shape = SubResource("CapsuleShape3D_vpcpa")
 
 [node name="Npc" type="Node" parent="." unique_id=1071829661]
 script = ExtResource("1_xtrxv")
-profile_path = "res://data/npc/test.json"
+profile_path = "res://data/npc/marta.json"
 metadata/_custom_type_script = "uid://kcuji6pxycfv"
 
 [node name="NameLabel" type="Label3D" parent="." unique_id=1646895137]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
 billboard = 1
 text = "Nome"
 font_size = 48
@@ -40,3 +41,8 @@ font_size = 48
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="InteractionArea" unique_id=273746087]
 shape = SubResource("SphereShape3D_w6thr")
+
+[node name="TrustBar" type="Sprite3D" parent="." unique_id=464903188]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+script = ExtResource("3_cst7n")
+metadata/_custom_type_script = "uid://pa26ji8orpub"

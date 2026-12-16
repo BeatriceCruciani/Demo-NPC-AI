@@ -8,15 +8,16 @@ const SECRETS_PATH := "res://secrets.cfg"
 const DEFAULT_BACKEND := "cloud"
 const OPTIONAL_PARAMS := ["reasoning_effort", "temperature"]
 
-var _backends: Dictionary = {}  
+var _backends: Dictionary = {}
 
 func _ready() -> void:
 	_load_backends()
 
 
-##Invia i messaggi al backend indicato e registra l'esito
+##Invia i messaggi al backend indicato e registra l'esito.
+##npc_id e turn identificano la richiesta nel registro delle misure.
 ##json_output chiede una risposta in formato JSON.
-func chat(messages: Array, npc_id: String = "test", json_output: bool = false,
+func chat(messages: Array, npc_id: String, turn: int, json_output: bool = false,
 		backend_name: String = DEFAULT_BACKEND) -> LLMResult:
 	var backend: LLMBackend = _backends.get(backend_name)
 	var result: LLMResult
@@ -25,7 +26,7 @@ func chat(messages: Array, npc_id: String = "test", json_output: bool = false,
 	else:
 		@warning_ignore("redundant_await")
 		result = await backend.send(messages, json_output)
-	MetricsLogger.log_request(npc_id, result)
+	MetricsLogger.log_request(npc_id, turn, result)
 	return result
 
 ##Crea un backend per ogni sezione di backends.cfg.
