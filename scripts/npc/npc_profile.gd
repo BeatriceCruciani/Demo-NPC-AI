@@ -1,8 +1,8 @@
 class_name NpcProfile
 extends RefCounted
 ##Scheda di un personaggio, letta da file JSON in data/npc/.
-##Contiene solo dati statici. Lo stato che cambia durante
-##il gioco sta nello stato del gioco.
+##Contiene solo dati statici.
+## Lo stato durante la partita è gestito da NpcState.
 
 const REQUIRED_FIELDS := ["id", "tipo", "nome", "ruolo", "stile"]
 const DEFAULT_FALLBACK := "Scusa, non ho capito bene. Puoi ripetere?"
@@ -12,14 +12,16 @@ var type: String
 var name: String
 var role: String
 var style: String
-var fallback_text: String  # detta dall'NPC quando la richiesta al modello non va a buon fine
+var fallback_text: String
 var traits := PackedStringArray()
 var knowledge := PackedStringArray()
-var actions := PackedStringArray()  # azioni che l'NPC può proporre; "nessuna" è sempre inclusa
-var data: Dictionary = {}  # scheda completa, per i campi specifici di un tipo di NPC
+var actions := PackedStringArray()
+var initial_state: Dictionary = {}
+var prompt_state_keys := PackedStringArray()
+var data: Dictionary = {}
 
 
-## Legge e controlla una scheda. Restituisce null, con un errore chiaro, se il file non è valido.
+##Legge e controlla una scheda.
 static func load_from_file(path: String) -> NpcProfile:
 	var text := FileAccess.get_file_as_string(path)
 	if text.is_empty():
@@ -47,4 +49,8 @@ static func load_from_file(path: String) -> NpcProfile:
 	profile.actions = PackedStringArray(parsed.get("azioni", []))
 	if not profile.actions.has(NpcReply.NO_ACTION):
 		profile.actions.insert(0, NpcReply.NO_ACTION)
+
+	var state_data: Dictionary = parsed.get("stato", {})
+	profile.initial_state = state_data.get("iniziale", {})
+	profile.prompt_state_keys = PackedStringArray(state_data.get("nel_prompt", []))
 	return profile

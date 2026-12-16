@@ -1,6 +1,6 @@
 extends Node
 
-const PROFILE_PATH := "res://data/npc/test.json"
+const PROFILE_PATH := "res://data/npc/marta.json"
 const PLAYER_LINES := [
 	"Ciao, mi chiamo Bea.",
 	"Da quanto tempo vivi qui?",
@@ -19,6 +19,7 @@ func _ready() -> void:
 	add_child(_npc)
 	if _npc.profile == null:
 		return
+	print("System prompt generato:\n%s\n" % PromptBuilder.build_system_prompt(_npc.profile, _npc.prompt_state()))
 	for line in PLAYER_LINES:
 		var reply := await _npc.talk(line)
 		_print_exchange(line, reply)
