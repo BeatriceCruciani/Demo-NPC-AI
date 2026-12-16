@@ -1,0 +1,58 @@
+class_name Player
+extends CharacterBody3D
+##Giocatore in terza persona: si muove con WASD rispetto alla telecamera e 
+##ruota la visuale con il mouse.
+
+const SPEED := 5.0                    
+const MOUSE_SENSITIVITY := 0.003
+const PITCH_MIN := deg_to_rad(-60.0)
+const PITCH_MAX := deg_to_rad(10.0)
+
+var _controls_enabled := true
+
+@onready var _spring_arm: SpringArm3D = $SpringArm3D
+
+
+func _ready() -> void:
+	# Il braccio della telecamera non deve "urtare" la capsula del giocatore stesso
+	_spring_arm.add_excluded_object(get_rid())
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+##Attiva o blocca movimento e visuale.
+func set_controls_enabled(enabled: bool) -> void:
+	_controls_enabled = enabled
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if enabled else Input.MOUSE_MODE_VISIBLE
+
+
+##Rotazione della visuale con il mouse
+func _unhandled_input(event: InputEvent) -> void:
+	if not _controls_enabled or not event is InputEventMouseMotion:
+		return
+	_spring_arm.rotation.y -= event.relative.x * MOUSE_SENSITIVITY
+	_spring_arm.rotation.x = clamp(
+		_spring_arm.rotation.x - event.relative.y * MOUSE_SENSITIVITY, PITCH_MIN, PITCH_MAX)
+
+
+##Movimento
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+
+	var input_dir := Vector2.ZERO
+	if _controls_enabled:
+		input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+
+	#La direzione dei tasti viene ruotata come la telecamera.
+	var direction := _spring_arm.global_transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)
+	direction.y = 0.0
+	direction = direction.normalized()
+
+	if direction:
+		velocity.x = direction.x * SPEED
+		velocity.z = direction.z * SPEED
+	else:
+		velocity.x = move_toward(velocity.x, 0, SPEED)
+		velocity.z = move_toward(velocity.z, 0, SPEED)
+
+	move_and_slide()
