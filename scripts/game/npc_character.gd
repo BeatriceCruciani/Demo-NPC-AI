@@ -11,7 +11,6 @@ const GROUP := "npc_characters"
 @onready var npc: Npc = $Npc
 @onready var _label: Label3D = $NameLabel
 @onready var _area: Area3D = $InteractionArea
-@onready var _trust_bar: TrustBar = $TrustBar
 
 
 func _enter_tree() -> void:
@@ -24,7 +23,6 @@ func _ready() -> void:
 	if npc.profile == null:
 		return
 	_label.text = npc.profile.name
-	_trust_bar.bind(npc)
 	npc.reply_ready.connect(_on_reply_ready)
 	_area.body_entered.connect(_on_body_entered)
 	_area.body_exited.connect(_on_body_exited)
