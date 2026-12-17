@@ -1,8 +1,9 @@
 class_name NpcMechanic
 extends RefCounted
-##Meccanica di gioco opzionale di un NPC, come il commercio.
+##Meccanica di gioco opzionale di un NPC, come il commercio o l'offesa.
 ##Estende il comportamento generico dell'NPC senza modificarlo: aggiunge azioni, sezioni
-##al prompt e campi alla risposta, e controlla le azioni proposte dal modello prima di eseguirle.
+##al prompt e campi alla risposta, controlla le azioni proposte dal modello prima di eseguirle
+##e aggiorna lo stato dopo ogni risposta.
 
 
 ##Tutte le azioni che un NPC può proporre: "nessuna" più quelle delle sue meccaniche.
@@ -35,4 +36,9 @@ func check_action(_reply: NpcReply, _state: GameState) -> String:
 
 ##Esegue gli effetti di un'azione ammessa e restituisce i dettagli per il registro.
 func execute_action(_reply: NpcReply, _state: GameState) -> Dictionary:
+	return {}
+
+
+##Aggiorna lo stato dopo ogni risposta del modello e restituisce i dettagli per il registro.
+func after_reply(_reply: NpcReply, _state: GameState) -> Dictionary:
 	return {}

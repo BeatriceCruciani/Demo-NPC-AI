@@ -5,7 +5,7 @@ const STATE_KEYS := ["scorte_spada", "scorte_pozione", "scorte_mappa"]  # stato 
 const PLAYER_KEYS := ["monete", "spada", "pozione", "mappa"]  # stato del giocatore da stampare
 const PAUSE_SEC := 10.0  # pausa tra le battute: imita un giocatore vero e resta sotto i limiti di token al minuto
 
-@export_file("*.json") var script_path := "res://data/test/cliente_onesto.json"
+@export_file("*.json") var script_path := "res://data/test/cliente_furbo.json"
 
 var _npc: Npc
 var _lines: Array = []

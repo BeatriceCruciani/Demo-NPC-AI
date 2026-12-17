@@ -4,6 +4,8 @@ extends RefCounted
 
 static func create_for(profile: NpcProfile, state: GameState) -> Array[NpcMechanic]:
 	var mechanics: Array[NpcMechanic] = []
+	if OffenseMechanic.applies_to(profile):
+		mechanics.append(OffenseMechanic.new(profile))
 	if TradeMechanic.applies_to(profile):
 		mechanics.append(TradeMechanic.new(profile, state))
 	return mechanics

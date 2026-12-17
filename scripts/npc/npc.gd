@@ -54,6 +54,8 @@ func talk(player_text: String) -> NpcReply:
 	else:
 		_memory.add_npc_message(reply.text)
 		details = _resolve_action(reply)
+		for mechanic in _mechanics:
+			details.merge(mechanic.after_reply(reply, state))
 	DialogueLogger.log_exchange(profile.id, _turn, backend_name, player_text, reply, details)
 	reply_ready.emit(reply)
 	if reply.action != NpcReply.NO_ACTION:

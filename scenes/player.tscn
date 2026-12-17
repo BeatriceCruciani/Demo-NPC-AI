@@ -1,17 +1,12 @@
 [gd_scene format=3 uid="uid://cjykexo7p4aee"]
 
 [ext_resource type="Script" uid="uid://ckn3by0gnu763" path="res://scripts/game/player.gd" id="1_3vyb7"]
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_vpcpa"]
+[ext_resource type="PackedScene" uid="uid://poavpp3cx5t5" path="res://assets/characters/character-female-e.glb" id="2_g2els"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_vpcpa"]
 
 [node name="Player" type="CharacterBody3D" unique_id=2129362953]
 script = ExtResource("1_3vyb7")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1579792280]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-mesh = SubResource("CapsuleMesh_vpcpa")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1113828109]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
@@ -23,3 +18,6 @@ spring_length = 4.0
 
 [node name="Camera3D" type="Camera3D" parent="SpringArm3D" unique_id=514800355]
 current = true
+
+[node name="Model" parent="." unique_id=1648771353 instance=ExtResource("2_g2els")]
+transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, 0, 0)

@@ -1,16 +1,22 @@
 class_name Player
 extends CharacterBody3D
-##Giocatore in terza persona: si muove con WASD rispetto alla telecamera e 
-##ruota la visuale con il mouse.
+##Giocatore in terza persona: si muove con WASD rispetto alla telecamera e
+##ruota la visuale con il mouse. Il modello si gira verso la direzione di marcia
+##e alterna le animazioni di riposo e camminata.
 
-const SPEED := 5.0                    
+const SPEED := 5.0
 const MOUSE_SENSITIVITY := 0.003
 const PITCH_MIN := deg_to_rad(-60.0)
 const PITCH_MAX := deg_to_rad(10.0)
+const TURN_SPEED := 10.0
+const IDLE_ANIMATION := "idle"
+const WALK_ANIMATION := "walk"
 
 var _controls_enabled := true
 
 @onready var _spring_arm: SpringArm3D = $SpringArm3D
+@onready var _model: Node3D = $Model
+@onready var _animation := _model.find_child("AnimationPlayer") as AnimationPlayer
 
 
 func _ready() -> void:
@@ -51,8 +57,21 @@ func _physics_process(delta: float) -> void:
 	if direction:
 		velocity.x = direction.x * SPEED
 		velocity.z = direction.z * SPEED
+		_face(direction, delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0, SPEED)
 		velocity.z = move_toward(velocity.z, 0, SPEED)
+	_play(WALK_ANIMATION if direction else IDLE_ANIMATION)
 
 	move_and_slide()
+
+
+##Gira gradualmente il modello verso la direzione di marcia.
+func _face(direction: Vector3, delta: float) -> void:
+	var target := atan2(direction.x, direction.z)
+	_model.rotation.y = lerp_angle(_model.rotation.y, target, TURN_SPEED * delta)
+
+##Avvia un'animazione solo se non è già quella in corso, così non riparte da capo a ogni frame.
+func _play(animation_name: String) -> void:
+	if _animation.current_animation != animation_name:
+		_animation.play(animation_name)

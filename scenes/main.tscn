@@ -2,8 +2,10 @@
 
 [ext_resource type="PackedScene" uid="uid://dq87yucaidhw2" path="res://scenes/npc_character.tscn" id="1_0wfyh"]
 [ext_resource type="PackedScene" uid="uid://cjykexo7p4aee" path="res://scenes/player.tscn" id="1_o5qli"]
+[ext_resource type="PackedScene" uid="uid://cxpups01efsn4" path="res://assets/characters/character-female-c.glb" id="2_tbgi4"]
 [ext_resource type="PackedScene" uid="uid://opr12qokgoy" path="res://ui/dialogue_panel.tscn" id="3_sugp2"]
 [ext_resource type="Script" uid="uid://b74w6u73j8kva" path="res://scripts/game/dialogue_controller.gd" id="4_jyhfs"]
+[ext_resource type="PackedScene" uid="uid://c1xp2hq4sm2th" path="res://assets/characters/character-male-g.glb" id="6_tefeu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sgp6g"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -19,6 +21,8 @@ sky = SubResource("Sky_o5qli")
 [node name="Main" type="Node3D" unique_id=949218087]
 
 [node name="Marta" parent="." unique_id=131694891 instance=ExtResource("1_0wfyh")]
+profile_path = "res://data/npc/marta.json"
+model_scene = ExtResource("2_tbgi4")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=97879103]
 environment = SubResource("Environment_0wfyh")
@@ -62,3 +66,8 @@ script = ExtResource("4_jyhfs")
 player = NodePath("../Player")
 panel = NodePath("../HUD/DialoguePanel")
 hint = NodePath("../HUD/InteractionHint")
+
+[node name="Bruno" parent="." unique_id=525296193 instance=ExtResource("1_0wfyh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -4)
+profile_path = "res://data/npc/bruno.json"
+model_scene = ExtResource("6_tefeu")
