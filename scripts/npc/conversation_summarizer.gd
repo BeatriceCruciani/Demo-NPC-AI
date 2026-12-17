@@ -12,7 +12,7 @@ const LOG_SUFFIX := "_riassunto"
 ##Usa lo stesso backend dell'NPC, così dialogo e riassunti dipendono dallo stesso modello.
 ##Il turno è quello della battuta che ha riempito la finestra: nei registri lega il riassunto a quello scambio.
 static func compact(memory: ConversationMemory, profile: NpcProfile, turn: int,
-		backend_name: String = LLMClient.DEFAULT_BACKEND) -> void:
+		backend_name: String) -> void:
 	if not memory.is_over_limit():
 		return
 	var overflow := memory.take_overflow()

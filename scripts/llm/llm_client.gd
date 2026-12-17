@@ -5,7 +5,6 @@ extends Node
 
 const BACKENDS_PATH := "res://data/backends.cfg"
 const SECRETS_PATH := "res://secrets.cfg"
-const DEFAULT_BACKEND := "cloud"
 const OPTIONAL_PARAMS := ["reasoning_effort", "temperature"]
 
 var _backends: Dictionary = {}
@@ -17,8 +16,8 @@ func _ready() -> void:
 ##Invia i messaggi al backend indicato e registra l'esito.
 ##npc_id e turn identificano la richiesta nel registro delle misure.
 ##json_output chiede una risposta in formato JSON.
-func chat(messages: Array, npc_id: String, turn: int, json_output: bool = false,
-		backend_name: String = DEFAULT_BACKEND) -> LLMResult:
+func chat(messages: Array, npc_id: String, turn: int, json_output: bool,
+		backend_name: String) -> LLMResult:
 	var backend: LLMBackend = _backends.get(backend_name)
 	var result: LLMResult
 	if backend == null:

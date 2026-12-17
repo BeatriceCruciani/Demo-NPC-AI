@@ -36,8 +36,18 @@ func open(npc: Npc) -> void:
 	_input.grab_focus()
 
 
+##Esc chiude il pannello, ma non mentre si aspetta una risposta:
+##chiudendo ora la risposta finirebbe in memoria senza essere mai mostrata.
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not event.is_action_pressed("ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	if not _awaiting_reply:
+		_close()
+
+
 ##Chiude il pannello e si scollega dall'NPC.
-func close() -> void:
+func _close() -> void:
 	if _npc != null:
 		_npc.thinking_started.disconnect(_on_thinking_started)
 		_npc.reply_ready.disconnect(_on_reply_ready)
@@ -46,16 +56,6 @@ func close() -> void:
 	_awaiting_reply = false
 	hide()
 	closed.emit()
-
-
-##Esc chiude il pannello, ma non mentre si aspetta una risposta:
-##chiudendo ora la risposta finirebbe in memoria senza essere mai mostrata.
-func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not event.is_action_pressed("ui_cancel"):
-		return
-	get_viewport().set_input_as_handled()
-	if not _awaiting_reply:
-		close()
 
 
 ##Il giocatore ha premuto Invio nel campo di testo.

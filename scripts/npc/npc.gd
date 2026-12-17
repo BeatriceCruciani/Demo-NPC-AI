@@ -13,21 +13,22 @@ signal turn_finished
 @export var window_size: int = 8
 
 var profile: NpcProfile
-var state: NpcState
-var mechanics: Array[NpcMechanic] = []
-var memory: ConversationMemory
+var state: GameState
+var _mechanics: Array[NpcMechanic] = []
+var _actions := PackedStringArray()  #azioni che il modello può proporre
+var _memory: ConversationMemory
 var _busy := false
 var _turn := 0  #numero della battuta corrente: lega le righe dei due registri
 
 
 func _ready() -> void:
 	profile = NpcProfile.load_from_file(profile_path)
-	memory = ConversationMemory.new(window_size)
+	_memory = ConversationMemory.new(window_size)
+	state = GameState.new()
 	if profile == null:
-		state = NpcState.new()
 		return
-	state = NpcState.new(profile.initial_state)
-	mechanics = MechanicFactory.create_for(profile)
+	_mechanics = MechanicFactory.create_for(profile, state)
+	_actions = NpcMechanic.actions_of(_mechanics)
 
 
 func is_busy() -> bool:
@@ -42,52 +43,62 @@ func talk(player_text: String) -> NpcReply:
 	_turn += 1
 	thinking_started.emit()
 
-	memory.add_player_message(player_text)
-	var messages := PromptBuilder.build_messages(profile, memory, state, mechanics)
+	_memory.add_player_message(player_text)
+	var messages := PromptBuilder.build_messages(profile, _memory, state, _mechanics)
 	var result := await LLMClient.chat(messages, profile.id, _turn, true, backend_name)
 	var reply := _to_reply(result)
 	var details := {}
 	if reply.is_fallback:
 		# La risposta di riserva chiede di ripetere: la battuta non resta in memoria senza risposta.
-		memory.discard_last_player_message()
+		_memory.discard_last_player_message()
 	else:
-		memory.add_npc_message(reply.text)
-		# L'azione si controlla prima delle meccaniche, sullo stesso stato con cui è stato
-		# costruito il prompt: il modello ha potuto proporre solo le azioni che vedeva.
-		details.merge(_resolve_action(reply))
-		for mechanic in mechanics:
-			details.merge(mechanic.apply(reply, state))
+		_memory.add_npc_message(reply.text)
+		details = _resolve_action(reply)
 	DialogueLogger.log_exchange(profile.id, _turn, backend_name, player_text, reply, details)
 	reply_ready.emit(reply)
 	if reply.action != NpcReply.NO_ACTION:
 		action_performed.emit(reply.action)
 
-	await ConversationSummarizer.compact(memory, profile, _turn, backend_name)
+	await ConversationSummarizer.compact(_memory, profile, _turn, backend_name)
 	_busy = false
 	turn_finished.emit()
 	return reply
 
 
 func system_prompt() -> String:
-	return PromptBuilder.build_system_prompt(profile, state, mechanics)
+	return PromptBuilder.build_system_prompt(profile, state, _mechanics)
 
-##Controlla l'azione proposta. Se è ammessa la esegue.
+
+##Controlla l'azione proposta e, se è ammessa, la esegue. Se viene rifiutata, la risposta
+##resta senza azione e il motivo finisce nel registro dei dialoghi.
 func _resolve_action(reply: NpcReply) -> Dictionary:
 	if reply.action == NpcReply.NO_ACTION:
 		return {}
 	var proposed := reply.action
-	var reason := ActionValidator.check(proposed, profile.action_rules, state)
-	if reason.is_empty():
-		ActionValidator.execute(proposed, profile.action_rules, state)
-		return {"azione_proposta": proposed, "azione_accettata": true}
-	reply.action = NpcReply.NO_ACTION
-	return {"azione_proposta": proposed, "azione_accettata": false, "motivo_rifiuto": reason}
+	var reason := _rejection_reason(reply)
+	if not reason.is_empty():
+		reply.action = NpcReply.NO_ACTION
+		return {"azione_proposta": proposed, "azione_accettata": false, "motivo_rifiuto": reason}
+	var details := {"azione_proposta": proposed, "azione_accettata": true}
+	for mechanic in _mechanics:
+		details.merge(mechanic.execute_action(reply, state))
+	return details
+
+
+##Chiede a ogni meccanica se l'azione è possibile: vuota se tutte la ammettono.
+func _rejection_reason(reply: NpcReply) -> String:
+	for mechanic in _mechanics:
+		var reason := mechanic.check_action(reply, state)
+		if not reason.is_empty():
+			return reason
+	return ""
+
 
 ##Converte l'esito della richiesta in una risposta.
 func _to_reply(result: LLMResult) -> NpcReply:
 	if not result.ok:
 		return NpcReply.fallback(profile.fallback_text, result.error)
-	var reply := NpcReply.parse(result.content, profile.actions)
+	var reply := NpcReply.parse(result.content, _actions)
 	if reply.text.is_empty():
 		return NpcReply.fallback(profile.fallback_text, "risposta senza testo")
 	return reply

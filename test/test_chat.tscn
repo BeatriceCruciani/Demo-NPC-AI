@@ -1,6 +1,0 @@
-[gd_scene format=3 uid="uid://cpx5kkw2om85p"]
-
-[ext_resource type="Script" uid="uid://r1m6icjjrtxj" path="res://test/test_chat.gd" id="1_n0sb5"]
-
-[node name="TestChat" type="Node" unique_id=147578880]
-script = ExtResource("1_n0sb5")

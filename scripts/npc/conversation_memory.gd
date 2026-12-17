@@ -4,14 +4,16 @@ extends RefCounted
 ##Conserva gli ultimi messaggi e un riassunto di quelli precedenti,
 ##così ogni richiesta al modello resta entro il limite di token.
 
+##Il riassunto è presentato come ricordo dell'NPC: scelta del 15/12 (con "riassunto"
+##il modello non usava le informazioni, ad esempio il nome del giocatore).
 const SUMMARY_PREFIX := "Ciò che ricordi della conversazione finora: "
 
-var max_messages: int
+var _max_messages: int
 var summary: String = ""
 var _messages: Array[Dictionary] = []
 
-func _init(window_size: int = 8) -> void:
-	max_messages = window_size
+func _init(window_size: int) -> void:
+	_max_messages = window_size
 
 
 func add_player_message(text: String) -> void:
@@ -38,21 +40,18 @@ func get_context() -> Array[Dictionary]:
 	return context
 
 func is_over_limit() -> bool:
-	return _messages.size() > max_messages
+	return _messages.size() > _max_messages
 
 ##Rimuove e restituisce i messaggi in eccesso a partire dal più vecchio.
 func take_overflow() -> Array[Dictionary]:
 	var overflow: Array[Dictionary] = []
-	while _messages.size() > max_messages:
+	while _messages.size() > _max_messages:
 		overflow.append(_messages.pop_front())
 	return overflow
 
 ##Rimette in testa i messaggi rimossi, nello stesso ordine
-##usato solo se il riassunto non riesce, così nessun messaggio va perso.
+##usato solo se il riassunto non riesce,
+##così nessun messaggio va perso.
 func restore_overflow(messages: Array[Dictionary]) -> void:
 	for i in range(messages.size() - 1, -1, -1):
 		_messages.push_front(messages[i])
-
-func clear() -> void:
-	_messages.clear()
-	summary = ""
