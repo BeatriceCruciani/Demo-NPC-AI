@@ -6,11 +6,12 @@ extends PanelContainer
 signal closed
 
 const PLAYER_LABEL := "Tu"
+const THINKING_TEXT := "%s sta pensando…"
 const REJECTION_NOTE := "(Azione non eseguita: %s)"
 
 var _npc: Npc
-var _last_npc_id := 0          #NPC dell'ultima conversazione: se cambia, la cronologia riparte da zero
-var _awaiting_reply := false   #vero dalla battuta del giocatore all'arrivo della risposta
+var _last_npc_id := 0
+var _awaiting_reply := false
 
 @onready var _name_label: Label = %NameLabel
 @onready var _close_button: Button = %CloseButton
@@ -25,7 +26,7 @@ func _ready() -> void:
 	hide()
 
 
-## Apre il pannello per parlare con l'NPC indicato.
+##Apre il pannello per parlare con l'NPC indicato.
 func open(npc: Npc) -> void:
 	if npc.get_instance_id() != _last_npc_id:
 		_history.clear()
@@ -40,16 +41,14 @@ func open(npc: Npc) -> void:
 	_text_field.grab_focus()
 
 
-##Esc viene letto in _input, prima del campo di testo: altrimenti il campo lo userebbe
-##per togliersi il focus e il pannello non lo riceverebbe mai.
+##Esc viene letto in _input, prima del campo di testo
 func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_request_close()
 
 
-##Chiude il pannello, ma non mentre si aspetta una risposta:
-##chiudendo ora la risposta finirebbe in memoria senza essere mai mostrata.
+##Chiude il pannello, ma non mentre si aspetta una risposta.
 func _request_close() -> void:
 	if not _awaiting_reply:
 		_close()
@@ -62,7 +61,7 @@ func _close() -> void:
 		_npc.reply_ready.disconnect(_on_reply_ready)
 		_npc.turn_finished.disconnect(_on_turn_finished)
 		_npc = null
-	_awaiting_reply = false
+	_set_awaiting(false)
 	hide()
 	closed.emit()
 
@@ -74,33 +73,40 @@ func _on_text_submitted(text: String) -> void:
 		return
 	_text_field.clear()
 	_append(PLAYER_LABEL, line)
-	_npc.talk(line)  # la risposta arriva tramite il segnale reply_ready
+	_npc.talk(line)
+	
 
-
+##L'NPC ha ricevuto la battuta: da qui alla risposta il pannello non si può chiudere.
 func _on_thinking_started() -> void:
-	_awaiting_reply = true
-	_close_button.disabled = true
+	_set_awaiting(true)
 	_set_waiting(true)
 
 
+##Mostra la risposta e l'eventuale azione rifiutata. Il campo resta bloccato fino a
+##turn_finished, perché l'NPC può ancora star riassumendo la conversazione.
 func _on_reply_ready(reply: NpcReply) -> void:
-	_awaiting_reply = false
-	_close_button.disabled = false
+	_set_awaiting(false)
 	_status.hide()
 	_append("%s (%s)" % [_npc.profile.name, reply.emotion], reply.text)
 	if not reply.rejection.is_empty():
 		_append_note(REJECTION_NOTE % reply.rejection)
 
 
-##Il turno è finito. Il giocatore può scrivere
+##Il turno è finito: il giocatore può scrivere di nuovo.
 func _on_turn_finished() -> void:
 	_set_waiting(false)
 	_text_field.grab_focus()
 
 
+##In attesa della risposta il pannello non si può chiudere, né con Esc né con il pulsante.
+func _set_awaiting(awaiting: bool) -> void:
+	_awaiting_reply = awaiting
+	_close_button.disabled = awaiting
+
+
 ##Durante l'attesa mostra lo stato e blocca il campo di testo.
 func _set_waiting(waiting: bool) -> void:
-	_status.text = "%s sta pensando…" % _npc.profile.name
+	_status.text = THINKING_TEXT % _npc.profile.name
 	_status.visible = waiting
 	_text_field.editable = not waiting
 

@@ -9,19 +9,16 @@ const SPEED := 5.0
 const MOUSE_SENSITIVITY := 0.003
 const PITCH_MIN := deg_to_rad(-60.0)
 const PITCH_MAX := deg_to_rad(10.0)
-const TURN_SPEED := 10.0                        #velocità con cui il modello si gira
-const IDLE_ANIMATION := "idle"
-const WALK_ANIMATION := "walk"
+const TURN_SPEED := 10.0
 
 var _controls_enabled := true
 
 @onready var _spring_arm: SpringArm3D = $SpringArm3D
 @onready var _model: Node3D = $Model
-@onready var _animation := _model.find_child("AnimationPlayer") as AnimationPlayer
+@onready var _animation := CharacterAnimation.player_of(_model)
 
 
 func _ready() -> void:
-	# Il braccio della telecamera non deve "urtare" la capsula del giocatore stesso
 	_spring_arm.add_excluded_object(get_rid())
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -32,7 +29,7 @@ func set_controls_enabled(enabled: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if enabled else Input.MOUSE_MODE_VISIBLE
 
 
-##Esc libera il mouse, un clic lo riprende; il mouse catturato ruota la visuale.
+##Esc libera il mouse, un clic lo riprende.
 func _unhandled_input(event: InputEvent) -> void:
 	if not _controls_enabled:
 		return
@@ -67,18 +64,17 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0, SPEED)
 		velocity.z = move_toward(velocity.z, 0, SPEED)
-	_play(WALK_ANIMATION if direction else IDLE_ANIMATION)
+	_play(CharacterAnimation.WALK if direction else CharacterAnimation.IDLE)
 
 	move_and_slide()
 
 
-##Gira gradualmente il modello verso la direzione di marcia (il modello importato guarda verso +Z).
+##Gira gradualmente il modello verso la direzione di marcia.
 func _face(direction: Vector3, delta: float) -> void:
 	var target := atan2(direction.x, direction.z)
 	_model.rotation.y = lerp_angle(_model.rotation.y, target, TURN_SPEED * delta)
 
-
-##Avvia un'animazione solo se non è già quella in corso, così non riparte da capo a ogni frame.
+##Avvia un'animazione solo se non è già quella in corso.
 func _play(animation_name: String) -> void:
 	if _animation.current_animation != animation_name:
 		_animation.play(animation_name)

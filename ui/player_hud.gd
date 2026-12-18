@@ -8,6 +8,7 @@ const COINS_TEXT := "Monete: %d"
 const ITEM_TEXT := "Hai ottenuto: %s"
 const NOTICE_SEC := 3.0
 const FONT_SIZE := 22
+const OUTLINE_SIZE := 8
 const MARGIN := 16
 
 var _coins: Label
@@ -34,7 +35,7 @@ func _ready() -> void:
 	_notice_timer.timeout.connect(_notice.hide)
 	add_child(_notice_timer)
 
-	_show_coins(int(PlayerState.state.get_value(PlayerState.COINS, 0)))
+	_show_coins(PlayerState.coins())
 	PlayerState.state.changed.connect(_on_player_changed)
 
 
@@ -46,21 +47,23 @@ func _on_player_changed(key: String, value: Variant) -> void:
 		_show_notice(ITEM_TEXT % key)
 
 
+##Aggiorna il contatore delle monete.
 func _show_coins(coins: int) -> void:
 	_coins.text = COINS_TEXT % coins
 
 
+##Mostra l'avviso e lo nasconde dopo NOTICE_SEC secondi.
 func _show_notice(text: String) -> void:
 	_notice.text = text
 	_notice.show()
 	_notice_timer.start()
 
 
-##Etichetta con il bordo scuro.
+##Etichetta con il bordo scuro, leggibile sopra la scena.
 func _create_label() -> Label:
 	var label := Label.new()
 	label.add_theme_font_size_override("font_size", FONT_SIZE)
-	label.add_theme_constant_override("outline_size", 8)
+	label.add_theme_constant_override("outline_size", OUTLINE_SIZE)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	add_child(label)
 	return label

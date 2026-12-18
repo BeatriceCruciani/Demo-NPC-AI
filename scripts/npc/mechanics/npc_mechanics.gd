@@ -2,11 +2,12 @@ class_name NpcMechanic
 extends RefCounted
 ##Meccanica di gioco opzionale di un NPC, come il commercio o l'offesa.
 ##Estende il comportamento generico dell'NPC senza modificarlo: aggiunge azioni, sezioni
-##al prompt e campi alla risposta, controlla le azioni proposte dal modello prima di eseguirle
-##e aggiorna lo stato dopo ogni risposta.
+##al prompt e campi alla risposta, controlla le azioni proposte dal modello prima di eseguirle.
+##Ogni meccanica concreta offre static func applies_to(profile) e _init(profile, state),
+##così MechanicFactory le crea tutte allo stesso modo.
 
 
-##Tutte le azioni che un NPC può proporre: "nessuna" più quelle delle sue meccaniche.
+##Tutte le azioni che un NPC può proporre, "nessuna" più quelle delle sue meccaniche.
 static func actions_of(mechanics: Array[NpcMechanic]) -> PackedStringArray:
 	var result := PackedStringArray([NpcReply.NO_ACTION])
 	for mechanic in mechanics:
@@ -19,7 +20,7 @@ func actions() -> PackedStringArray:
 	return PackedStringArray()
 
 
-## Sezioni da aggiungere al system prompt.
+##Sezioni da aggiungere al system prompt.
 func prompt_sections(_state: GameState) -> PackedStringArray:
 	return PackedStringArray()
 

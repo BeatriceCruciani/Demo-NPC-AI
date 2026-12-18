@@ -5,25 +5,23 @@ extends RefCounted
 
 const REQUIRED_FIELDS := ["id", "nome", "ruolo", "stile"]
 const DEFAULT_FALLBACK := "Scusa, non ho capito bene. Puoi ripetere?"
+const DEFAULT_REFUSAL := "Mi dispiace, questo non posso farlo."
 
 var id: String
 var name: String
 var role: String
 var style: String
 var fallback_text: String
+var refusal_text: String
 var traits := PackedStringArray()
 var knowledge := PackedStringArray()
 var data: Dictionary = {}
 
+
 ##Legge e controlla una scheda.
 static func load_from_file(path: String) -> NpcProfile:
-	var text := FileAccess.get_file_as_string(path)
-	if text.is_empty():
-		push_error("NpcProfile: impossibile leggere %s" % path)
-		return null
-	var parsed = JSON.parse_string(text)
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_error("NpcProfile: %s non è un JSON valido" % path)
+	var parsed = JsonFile.read(path, TYPE_DICTIONARY)
+	if parsed == null:
 		return null
 	for field in REQUIRED_FIELDS:
 		if not parsed.has(field):
@@ -37,6 +35,7 @@ static func load_from_file(path: String) -> NpcProfile:
 	profile.role = parsed["ruolo"]
 	profile.style = parsed["stile"]
 	profile.fallback_text = parsed.get("risposta_di_riserva", DEFAULT_FALLBACK)
+	profile.refusal_text = parsed.get("risposta_di_rifiuto", DEFAULT_REFUSAL)
 	profile.traits = PackedStringArray(parsed.get("carattere", []))
 	profile.knowledge = PackedStringArray(parsed.get("conoscenze", []))
 	return profile

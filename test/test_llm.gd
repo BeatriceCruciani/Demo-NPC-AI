@@ -1,11 +1,14 @@
 extends Node
+##Recita un copione fisso con un NPC e stampa, per ogni battuta, risposta, emozione,
+##azione e stato. Serve per le misure: stesso copione, più prove, backend diversi.
 
 const PROFILE_PATH := "res://data/npc/marta.json"
 const STATE_KEYS := ["scorte_spada", "scorte_pozione", "scorte_mappa"]  # stato dell'NPC da stampare
 const PLAYER_KEYS := ["monete", "spada", "pozione", "mappa"]  # stato del giocatore da stampare
-const PAUSE_SEC := 10.0  # pausa tra le battute: imita un giocatore vero e resta sotto i limiti di token al minuto
+const PAUSE_SEC := 10.0
 
-@export_file("*.json") var script_path := "res://data/test/cliente_furbo.json"
+##Copione da recitare: un file JSON con l'elenco delle battute del giocatore.
+@export_file("*.json") var script_path := "res://data/test/cliente_onesto.json"
 
 var _npc: Npc
 var _lines: Array = []
@@ -17,9 +20,10 @@ func _ready() -> void:
 	add_child(_npc)
 	if _npc.profile == null:
 		return
-	_lines = _load_lines(script_path)
-	if _lines.is_empty():
+	var lines = JsonFile.read(script_path, TYPE_ARRAY)
+	if lines == null or lines.is_empty():
 		return
+	_lines = lines
 	print("Copione: %s\n" % script_path.get_file())
 	print("System prompt iniziale:\n%s\n" % _npc.system_prompt())
 	for i in _lines.size():
@@ -40,11 +44,3 @@ func _print_exchange(player_text: String, reply: NpcReply) -> void:
 	if not reply.format_valid:
 		print("   problemi: %s" % ", ".join(reply.problems))
 	print("")
-
-
-static func _load_lines(path: String) -> Array:
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if typeof(parsed) != TYPE_ARRAY or parsed.is_empty():
-		push_error("test_llm: copione %s mancante o non valido" % path)
-		return []
-	return parsed

@@ -10,12 +10,21 @@ var state: GameState
 
 
 func _ready() -> void:
-	state = GameState.new(_load_initial_values())
+	var initial_values = JsonFile.read(DATA_PATH, TYPE_DICTIONARY)
+	state = GameState.new(initial_values if initial_values != null else {})
 
 
-static func _load_initial_values() -> Dictionary:
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_error("PlayerState: %s mancante o non valido" % DATA_PATH)
-		return {}
-	return parsed
+##Monete del giocatore.
+func coins() -> int:
+	return int(state.get_value(COINS, 0))
+
+
+##Quanti esemplari di un oggetto possiede il giocatore.
+func count_of(item: String) -> int:
+	return int(state.get_value(item, 0))
+
+
+##Il giocatore paga e riceve l'oggetto. Controllare che le monete bastino spetta a chi vende.
+func buy(item: String, price: int) -> void:
+	state.set_value(COINS, coins() - price)
+	state.set_value(item, count_of(item) + 1)

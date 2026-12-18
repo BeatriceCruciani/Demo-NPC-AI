@@ -1,13 +1,13 @@
 class_name Npc
 extends Node
 ##Componente che rende un nodo un personaggio conversazionale.
-##Collega scheda, stato, meccaniche di gioco, memoria, prompt, client, risposta, riassunto e registri
+##Collega scheda, stato, meccaniche di gioco, memoria, prompt, client, risposta, riassunto e registri.
 
 signal thinking_started
 signal reply_ready(reply: NpcReply)
 signal turn_finished
 
-@export_file("*.json") var profile_path: String
+var profile_path: String
 @export var backend_name: String = "cloud"
 @export var window_size: int = 8
 
@@ -19,6 +19,7 @@ var _memory: ConversationMemory
 var _busy := false
 var _turn := 0
 
+
 func _ready() -> void:
 	profile = NpcProfile.load_from_file(profile_path)
 	_memory = ConversationMemory.new(window_size)
@@ -29,6 +30,7 @@ func _ready() -> void:
 	_actions = NpcMechanic.actions_of(_mechanics)
 
 
+##Vero mentre l'NPC sta elaborando una battuta: nel frattempo non ne accetta altre.
 func is_busy() -> bool:
 	return _busy
 
@@ -45,14 +47,7 @@ func talk(player_text: String) -> NpcReply:
 	var messages := PromptBuilder.build_messages(profile, _memory, state, _mechanics)
 	var result := await LLMClient.chat(messages, profile.id, _turn, true, backend_name)
 	var reply := _to_reply(result)
-	var details := {}
-	if reply.is_fallback:
-		_memory.discard_last_player_message()
-	else:
-		_memory.add_npc_message(reply.text)
-		details = _resolve_action(reply)
-		for mechanic in _mechanics:
-			details.merge(mechanic.after_reply(reply, state))
+	var details := _apply_reply(reply)
 	DialogueLogger.log_exchange(profile.id, _turn, backend_name, player_text, reply, details)
 	reply_ready.emit(reply)
 
@@ -62,20 +57,35 @@ func talk(player_text: String) -> NpcReply:
 	return reply
 
 
+##System prompt attuale dell'NPC, usato dai test per controllare cosa riceve il modello.
 func system_prompt() -> String:
 	return PromptBuilder.build_system_prompt(profile, state, _mechanics)
 
 
-##Controlla l'azione proposta e, se è ammessa, la esegue. Se viene rifiutata, la risposta
-##resta senza azione e il motivo finisce nel registro dei dialoghi.
+##Applica la risposta: una risposta di riserva non entra in memoria e la battuta del giocatore
+##viene scartata, così si può ripetere.
+func _apply_reply(reply: NpcReply) -> Dictionary:
+	if reply.is_fallback:
+		_memory.discard_last_player_message()
+		return {}
+	var details := _resolve_action(reply)
+	for mechanic in _mechanics:
+		details.merge(mechanic.after_reply(reply, state))
+	_memory.add_npc_message(reply.text)
+	return details
+
+
+##Controlla l'azione proposta e, se è ammessa, la esegue. Se viene rifiutata, l'NPC dice la
+##frase di rifiuto della scheda.
 func _resolve_action(reply: NpcReply) -> Dictionary:
 	if reply.action == NpcReply.NO_ACTION:
 		return {}
 	var proposed := reply.action
 	var reason := _rejection_reason(reply)
 	if not reason.is_empty():
-		reply.reject_action(reason)
-		return {"azione_proposta": proposed, "azione_accettata": false, "motivo_rifiuto": reason}
+		reply.reject_action(reason, profile.refusal_text)
+		return {"azione_proposta": proposed, "azione_accettata": false,
+			"motivo_rifiuto": reason, "testo_modello": reply.model_text}
 	var details := {"azione_proposta": proposed, "azione_accettata": true}
 	for mechanic in _mechanics:
 		details.merge(mechanic.execute_action(reply, state))

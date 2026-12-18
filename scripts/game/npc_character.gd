@@ -9,10 +9,9 @@ signal player_in_range(character: NpcCharacter)
 signal player_out_of_range(character: NpcCharacter)
 
 const GROUP := "npc_characters"
-const IDLE_ANIMATION := "idle"  #nome dell'animazione di riposo nei modelli importati
 
-@export_file("*.json") var profile_path: String  #scheda dell'NPC in data/npc/
-@export var model_scene: PackedScene              #modello 3D (.glb) del personaggio
+@export_file("*.json") var profile_path: String
+@export var model_scene: PackedScene
 
 @onready var npc: Npc = $Npc
 @onready var _label: Label3D = $NameLabel
@@ -20,15 +19,13 @@ const IDLE_ANIMATION := "idle"  #nome dell'animazione di riposo nei modelli impo
 @onready var _model_root: Node3D = $ModelRoot
 
 
-##La scheda va passata al componente Npc prima che si prepari: _enter_tree del padre
-##viene eseguito prima del _ready dei figli.
+##La scheda va passata al componente Npc prima che si prepari
 func _enter_tree() -> void:
 	add_to_group(GROUP)
 	($Npc as Npc).profile_path = profile_path
 
 
-##Senza una scheda valida l'NPC resta in scena ma non diventa interagibile:
-##l'area si collega solo dopo il controllo, così il DialogueController non lo vede mai.
+##Senza una scheda valida l'NPC resta in scena ma non diventa interagibile.
 func _ready() -> void:
 	_add_model()
 	if npc.profile == null:
@@ -45,9 +42,9 @@ func _add_model() -> void:
 		return
 	var model := model_scene.instantiate()
 	_model_root.add_child(model)
-	var animation := model.find_child("AnimationPlayer") as AnimationPlayer
+	var animation := CharacterAnimation.player_of(model)
 	if animation != null:
-		animation.play(IDLE_ANIMATION)
+		animation.play(CharacterAnimation.IDLE)
 
 
 func _on_body_entered(body: Node3D) -> void:

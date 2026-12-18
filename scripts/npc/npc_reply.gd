@@ -1,7 +1,8 @@
 class_name NpcReply
 extends RefCounted
 ##Risposta strutturata di un NPC, letta dal JSON prodotto dal modello:
-## testo da mostrare, emozione e azione proposta.
+##testo da mostrare, emozione e azione proposta. I campi aggiunti dalle meccaniche
+##restano in data, dove ogni meccanica legge i propri.
 
 const FIELD_TEXT := "risposta"
 const FIELD_EMOTION := "emozione"
@@ -18,6 +19,8 @@ var format_valid: bool = true
 var is_fallback: bool = false
 var problems := PackedStringArray()
 var rejection: String = ""
+var model_text: String = ""
+
 
 ##Legge il contenuto restituito dal modello.
 static func parse(content: String, allowed_actions: PackedStringArray) -> NpcReply:
@@ -46,8 +49,12 @@ static func fallback(fallback_text: String, reason: String) -> NpcReply:
 	return reply
 
 
-##Scarta l'azione proposta dal modello perché il gioco non la permette, conservandone il motivo.
-func reject_action(reason: String) -> void:
+##Scarta l'azione proposta dal modello perché il gioco non la permette: la risposta diventa
+##la frase di rifiuto, così il testo non contraddice lo stato. Il testo originale resta in
+##model_text per il registro.
+func reject_action(reason: String, refusal_text: String) -> void:
+	model_text = text
+	text = refusal_text
 	action = NO_ACTION
 	rejection = reason
 
@@ -58,9 +65,13 @@ func _add_problem(problem: String) -> void:
 	problems.append(problem)
 
 
-##Legge un campo e controlla che il valore sia tra quelli ammessi.
+##Legge un campo e controlla che ci sia e che il valore sia tra quelli ammessi;
+##altrimenti annota il problema e usa il valore predefinito.
 func _pick(field: String, allowed: PackedStringArray, fallback_value: String) -> String:
-	var value := str(data.get(field, fallback_value)).strip_edges().to_lower()
+	if not data.has(field):
+		_add_problem("campo '%s' mancante, usato '%s'" % [field, fallback_value])
+		return fallback_value
+	var value := str(data[field]).strip_edges().to_lower()
 	if allowed.has(value):
 		return value
 	_add_problem("%s '%s' non ammessa, usato '%s'" % [field, value, fallback_value])
