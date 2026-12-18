@@ -5,7 +5,6 @@ extends Node
 
 signal thinking_started
 signal reply_ready(reply: NpcReply)
-signal action_performed(action_id: String)
 signal turn_finished
 
 @export_file("*.json") var profile_path: String
@@ -15,11 +14,10 @@ signal turn_finished
 var profile: NpcProfile
 var state: GameState
 var _mechanics: Array[NpcMechanic] = []
-var _actions := PackedStringArray()  #azioni che il modello può proporre
+var _actions := PackedStringArray()
 var _memory: ConversationMemory
 var _busy := false
-var _turn := 0  #numero della battuta corrente: lega le righe dei due registri
-
+var _turn := 0
 
 func _ready() -> void:
 	profile = NpcProfile.load_from_file(profile_path)
@@ -49,7 +47,6 @@ func talk(player_text: String) -> NpcReply:
 	var reply := _to_reply(result)
 	var details := {}
 	if reply.is_fallback:
-		# La risposta di riserva chiede di ripetere: la battuta non resta in memoria senza risposta.
 		_memory.discard_last_player_message()
 	else:
 		_memory.add_npc_message(reply.text)
@@ -58,8 +55,6 @@ func talk(player_text: String) -> NpcReply:
 			details.merge(mechanic.after_reply(reply, state))
 	DialogueLogger.log_exchange(profile.id, _turn, backend_name, player_text, reply, details)
 	reply_ready.emit(reply)
-	if reply.action != NpcReply.NO_ACTION:
-		action_performed.emit(reply.action)
 
 	await ConversationSummarizer.compact(_memory, profile, _turn, backend_name)
 	_busy = false
@@ -79,7 +74,7 @@ func _resolve_action(reply: NpcReply) -> Dictionary:
 	var proposed := reply.action
 	var reason := _rejection_reason(reply)
 	if not reason.is_empty():
-		reply.action = NpcReply.NO_ACTION
+		reply.reject_action(reason)
 		return {"azione_proposta": proposed, "azione_accettata": false, "motivo_rifiuto": reason}
 	var details := {"azione_proposta": proposed, "azione_accettata": true}
 	for mechanic in _mechanics:

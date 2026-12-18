@@ -40,7 +40,7 @@ func prompt_sections(state: GameState) -> PackedStringArray:
 		lines.append("%s: %d monete (disponibili: %d)" % [item, _prices[item], _stock(item, state)])
 	return PackedStringArray([
 		PromptBuilder.list_section("Catalogo", lines),
-		"Il giocatore ha %d monete e possiede: %s." % [_coins(), _owned_items()],
+			"Il giocatore ha %d monete. Oggetti che il giocatore ha già comprato: %s." % [_coins(), _owned_items()],
 		SALE_RULE,
 	])
 

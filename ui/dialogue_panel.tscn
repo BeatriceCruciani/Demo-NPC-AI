@@ -23,10 +23,18 @@ theme_override_constants/margin_bottom = 12
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=2033277140]
 layout_mode = 2
 
-[node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1442750081]
+[node name="Header" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1247327141]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer/Header" unique_id=1442750081]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Nome NPC"
+
+[node name="CloseButton" type="Button" parent="MarginContainer/VBoxContainer/Header" unique_id=1332365526]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Chiudi (Esc)"
 
 [node name="History" type="RichTextLabel" parent="MarginContainer/VBoxContainer" unique_id=536260903]
 unique_name_in_owner = true

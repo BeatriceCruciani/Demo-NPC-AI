@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://cxpups01efsn4" path="res://assets/characters/character-female-c.glb" id="2_tbgi4"]
 [ext_resource type="PackedScene" uid="uid://opr12qokgoy" path="res://ui/dialogue_panel.tscn" id="3_sugp2"]
 [ext_resource type="Script" uid="uid://b74w6u73j8kva" path="res://scripts/game/dialogue_controller.gd" id="4_jyhfs"]
+[ext_resource type="Script" uid="uid://snvv5avrd0si" path="res://ui/player_hud.gd" id="5_o6xl0"]
 [ext_resource type="PackedScene" uid="uid://c1xp2hq4sm2th" path="res://assets/characters/character-male-g.glb" id="6_tefeu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sgp6g"]
@@ -60,6 +61,14 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 16
 text = "Premi E per parlare"
 horizontal_alignment = 1
+
+[node name="PlayerHud" type="Control" parent="HUD" unique_id=566663266]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("5_o6xl0")
+metadata/_custom_type_script = "uid://snvv5avrd0si"
 
 [node name="DialogueController" type="Node" parent="." unique_id=564455149 node_paths=PackedStringArray("player", "panel", "hint")]
 script = ExtResource("4_jyhfs")

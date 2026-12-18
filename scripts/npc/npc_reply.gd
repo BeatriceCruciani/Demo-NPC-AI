@@ -6,8 +6,6 @@ extends RefCounted
 const FIELD_TEXT := "risposta"
 const FIELD_EMOTION := "emozione"
 const FIELD_ACTION := "azione"
-##Nomi e non aggettivi: non dipendono dal genere del personaggio ("rabbia" vale per tutti,
-##mentre "arrabbiato" verrebbe scritto "arrabbiata" da un personaggio femminile).
 const EMOTIONS := ["calma", "gioia", "tristezza", "rabbia", "sorpresa", "diffidenza"]
 const DEFAULT_EMOTION := "calma"
 const NO_ACTION := "nessuna"
@@ -19,7 +17,7 @@ var data: Dictionary = {}
 var format_valid: bool = true
 var is_fallback: bool = false
 var problems := PackedStringArray()
-
+var rejection: String = ""
 
 ##Legge il contenuto restituito dal modello.
 static func parse(content: String, allowed_actions: PackedStringArray) -> NpcReply:
@@ -46,6 +44,12 @@ static func fallback(fallback_text: String, reason: String) -> NpcReply:
 	reply.is_fallback = true
 	reply._add_problem("risposta di riserva: " + reason)
 	return reply
+
+
+##Scarta l'azione proposta dal modello perché il gioco non la permette, conservandone il motivo.
+func reject_action(reason: String) -> void:
+	action = NO_ACTION
+	rejection = reason
 
 
 ##Annota un problema di formato.
