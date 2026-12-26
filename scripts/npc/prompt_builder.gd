@@ -14,6 +14,8 @@ const GENERAL_RULES := [
 ##risponde a una situazione nuova invece di continuare la sua ultima battuta.
 const GREETING_FIRST := "[Il giocatore si avvicina per la prima volta. Salutalo tu per primo, in personaggio. In questa risposta non compiere azioni: usa l'azione nessuna.]"
 const GREETING_RETURN := "[Il giocatore si era allontanato e ora torna a parlarti. Salutalo di nuovo, in personaggio e tenendo conto di ciò che ricordi di lui, con una frase nuova: non ripetere frasi già dette. In questa risposta non compiere azioni: usa l'azione nessuna.]"
+##Ricorda al modello che emozione e azione accettano solo i valori elencati, scritti così come sono.
+const EXACT_VALUES_NOTE := "Per emozione e azione scrivi esattamente una delle parole elencate, senza modificarla: ogni altro valore viene ignorato."
 
 
 ##Messaggi completi per una richiesta.
@@ -67,15 +69,25 @@ static func list_section(title: String, items: PackedStringArray) -> String:
 
 
 ##Formato JSON della risposta, con le azioni e i campi aggiunti dalle meccaniche.
+##I valori ammessi sono tra virgolette, come vanno scritti nel JSON.
 static func _format_section(mechanics: Array[NpcMechanic]) -> String:
 	var lines := PackedStringArray([
 		"Formato: rispondi solo con un oggetto JSON con questi campi:",
 		"- \"%s\": ciò che dici al giocatore" % NpcReply.FIELD_TEXT,
-		"- \"%s\": una tra %s" % [NpcReply.FIELD_EMOTION, ", ".join(PackedStringArray(NpcReply.EMOTIONS))],
-		"- \"%s\": una tra %s" % [NpcReply.FIELD_ACTION, ", ".join(NpcMechanic.actions_of(mechanics))],
+		"- \"%s\": esattamente una tra %s" % [NpcReply.FIELD_EMOTION, _quoted(PackedStringArray(NpcReply.EMOTIONS))],
+		"- \"%s\": esattamente una tra %s" % [NpcReply.FIELD_ACTION, _quoted(NpcMechanic.actions_of(mechanics))],
 	])
 	for mechanic in mechanics:
 		var fields := mechanic.format_fields()
 		for field in fields:
 			lines.append("- \"%s\": %s" % [field, fields[field]])
+	lines.append(EXACT_VALUES_NOTE)
 	return "\n".join(lines)
+
+
+##Valori ammessi tra virgolette e separati da virgole: "nessuna", "vendi".
+static func _quoted(values: PackedStringArray) -> String:
+	var quoted := PackedStringArray()
+	for value in values:
+		quoted.append("\"%s\"" % value)
+	return ", ".join(quoted)

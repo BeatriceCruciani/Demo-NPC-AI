@@ -1,26 +1,30 @@
 class_name OpenAIBackend
 extends LLMBackend
-##Backend per i servizi con API in formato OpenAI
+##Backend per i servizi con API in formato OpenAI (servizi in cloud o server locali come Ollama).
+
 const TYPE := "openai"
-const TIMEOUT_SEC := 15.0
+const DEFAULT_TIMEOUT_SEC := 15.0
 const JSON_FORMAT := {"type": "json_object"}
 
 var _url: String
 var _api_key: String
 var _options: Dictionary
+var _timeout: float
 
 
-func _init(url: String, model_name: String, api_key: String = "", options: Dictionary = {}) -> void:
+func _init(url: String, model_name: String, api_key: String, options: Dictionary,
+		timeout: float) -> void:
 	_url = url
 	model = model_name
 	_api_key = api_key
 	_options = options
+	_timeout = timeout
 
 
 func send(messages: Array, json_output: bool = false) -> LLMResult:
-	#Un nodo HTTPRequest nuovo per ogni richiesta
+	# Un nodo HTTPRequest nuovo per ogni richiesta, eliminato alla fine
 	var http := HTTPRequest.new()
-	http.timeout = TIMEOUT_SEC
+	http.timeout = _timeout
 	add_child(http)
 
 	var start := Time.get_ticks_msec()
@@ -35,7 +39,7 @@ func send(messages: Array, json_output: bool = false) -> LLMResult:
 	return _parse_response(response, Time.get_ticks_msec() - start)
 
 
-##La chiave si aggiunge solo se presente.
+##La chiave si aggiunge solo se presente: i server locali non la richiedono.
 func _build_headers() -> PackedStringArray:
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	if not _api_key.is_empty():
@@ -43,7 +47,7 @@ func _build_headers() -> PackedStringArray:
 	return headers
 
 
-##Corpo della richiesta
+##Corpo della richiesta: modello, messaggi, parametri del backend ed eventuale formato JSON.
 func _build_body(messages: Array, json_output: bool) -> String:
 	var body := {"model": model, "messages": messages}
 	body.merge(_options)
@@ -52,7 +56,7 @@ func _build_body(messages: Array, json_output: bool) -> String:
 	return JSON.stringify(body)
 
 
-##Traduce la risposta HTTP in un LLMResult
+##Traduce la risposta HTTP in un LLMResult.
 func _parse_response(response: Array, elapsed: int) -> LLMResult:
 	var status: int = response[0]
 	var code: int = response[1]

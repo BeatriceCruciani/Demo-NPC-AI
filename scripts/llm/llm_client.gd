@@ -9,6 +9,7 @@ const OPTIONAL_PARAMS := ["reasoning_effort", "temperature"]
 
 var _backends: Dictionary = {}
 
+
 func _ready() -> void:
 	_load_backends()
 
@@ -23,10 +24,13 @@ func chat(messages: Array, npc_id: String, turn: int, json_output: bool,
 	if backend == null:
 		result = LLMResult.failure("backend '%s' non configurato" % backend_name, "")
 	else:
+		# Il metodo della classe astratta non contiene attese e l'analizzatore segnala
+		# l'await come superfluo, ma viene eseguito quello della sottoclasse, che è asincrono.
 		@warning_ignore("redundant_await")
 		result = await backend.send(messages, json_output)
 	MetricsLogger.log_request(npc_id, turn, result)
 	return result
+
 
 ##Crea un backend per ogni sezione di backends.cfg.
 func _load_backends() -> void:
@@ -41,7 +45,8 @@ func _load_backends() -> void:
 			add_child(backend)
 
 
-##Factory backend
+##Crea il backend di una sezione in base al suo tipo: è l'unico punto da modificare
+##per aggiungere un nuovo tipo di servizio. Senza la chiave richiesta il backend non viene creato.
 func _create_backend(section: String, config: ConfigFile, secrets: ConfigFile) -> LLMBackend:
 	var backend_type: String = config.get_value(section, "type", "")
 	match backend_type:
@@ -52,7 +57,8 @@ func _create_backend(section: String, config: ConfigFile, secrets: ConfigFile) -
 				return null
 			return OpenAIBackend.new(
 				config.get_value(section, "url"), config.get_value(section, "model"),
-				key, _read_options(section, config))
+				key, _read_options(section, config),
+				float(config.get_value(section, "timeout", OpenAIBackend.DEFAULT_TIMEOUT_SEC)))
 		_:
 			push_error("LLMClient: tipo di backend sconosciuto '%s' nella sezione '%s'" % [backend_type, section])
 			return null

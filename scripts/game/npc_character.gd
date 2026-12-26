@@ -1,7 +1,7 @@
 class_name NpcCharacter
 extends StaticBody3D
 ##Corpo di un NPC nella scena 3D: modello con animazione di riposo e nome sopra la testa.
-##Scheda e modello si scelgono per ogni istanza dall'Inspector, così la stessa scena
+##Scheda, modello e backend si scelgono per ogni istanza dall'Inspector, così la stessa scena
 ##serve per tutti gli NPC. Segnala quando il giocatore è vicino per parlare;
 ##la conversazione è gestita dal componente Npc figlio.
 
@@ -10,8 +10,9 @@ signal player_out_of_range(character: NpcCharacter)
 
 const GROUP := "npc_characters"
 
-@export_file("*.json") var profile_path: String
-@export var model_scene: PackedScene
+@export_file("*.json") var profile_path: String  #scheda dell'NPC in data/npc/
+@export var model_scene: PackedScene              #modello 3D (.glb) del personaggio
+@export var backend_name := "cloud"               #sezione di backends.cfg usata da questo NPC
 
 @onready var npc: Npc = $Npc
 @onready var _label: Label3D = $NameLabel
@@ -19,13 +20,17 @@ const GROUP := "npc_characters"
 @onready var _model_root: Node3D = $ModelRoot
 
 
-##La scheda va passata al componente Npc prima che si prepari
+##Scheda e backend vanno passati al componente Npc prima che si prepari: _enter_tree del
+##padre viene eseguito prima del _ready dei figli.
 func _enter_tree() -> void:
 	add_to_group(GROUP)
-	($Npc as Npc).profile_path = profile_path
+	var child := $Npc as Npc
+	child.profile_path = profile_path
+	child.backend_name = backend_name
 
 
-##Senza una scheda valida l'NPC resta in scena ma non diventa interagibile.
+##Senza una scheda valida l'NPC resta in scena ma non diventa interagibile:
+##l'area si collega solo dopo il controllo, così il DialogueController non lo vede mai.
 func _ready() -> void:
 	_add_model()
 	if npc.profile == null:

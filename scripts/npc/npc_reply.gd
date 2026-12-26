@@ -2,7 +2,7 @@ class_name NpcReply
 extends RefCounted
 ##Risposta strutturata di un NPC, letta dal JSON prodotto dal modello:
 ##testo da mostrare, emozione e azione proposta. I campi aggiunti dalle meccaniche
-##restano in data, dove ogni meccanica legge i propri.
+##(ad esempio l'oggetto da vendere) restano in data, dove ogni meccanica legge i propri.
 
 const FIELD_TEXT := "risposta"
 const FIELD_EMOTION := "emozione"
@@ -14,23 +14,26 @@ const NO_ACTION := "nessuna"
 var text: String = ""
 var emotion: String = DEFAULT_EMOTION
 var action: String = NO_ACTION
-var data: Dictionary = {}
+var data: Dictionary = {}           #JSON completo restituito dal modello
 var format_valid: bool = true
 var is_fallback: bool = false
-var problems := PackedStringArray()
-var rejection: String = ""
-var model_text: String = ""
+var problems := PackedStringArray() #problemi di formato trovati, per il registro
+var rejection: String = ""          #motivo per cui il gioco ha rifiutato l'azione, se rifiutata
+var model_text: String = ""         #testo scritto dal modello, se sostituito dal rifiuto
 
 
-##Legge il contenuto restituito dal modello.
+##Legge il contenuto restituito dal modello. Un JSON non valido è un caso previsto:
+##JSON.new().parse() lo segnala con un codice d'errore, senza stampare errori nel debugger,
+##e il problema viene annotato nella risposta per il registro.
 static func parse(content: String, allowed_actions: PackedStringArray) -> NpcReply:
 	var reply := NpcReply.new()
-	var parsed = JSON.parse_string(content)
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var json := JSON.new()
+	if json.parse(content) != OK or typeof(json.data) != TYPE_DICTIONARY:
 		reply.text = content.strip_edges()
 		reply._add_problem("JSON non valido: testo usato così com'è")
 		return reply
 
+	var parsed: Dictionary = json.data
 	reply.data = parsed
 	reply.text = str(parsed.get(FIELD_TEXT, "")).strip_edges()
 	if reply.text.is_empty():

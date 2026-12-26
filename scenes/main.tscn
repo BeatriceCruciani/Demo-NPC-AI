@@ -24,6 +24,7 @@ sky = SubResource("Sky_o5qli")
 [node name="Marta" parent="." unique_id=131694891 instance=ExtResource("1_0wfyh")]
 profile_path = "res://data/npc/marta.json"
 model_scene = ExtResource("2_tbgi4")
+backend_name = "locale"
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=97879103]
 environment = SubResource("Environment_0wfyh")
