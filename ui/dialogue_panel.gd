@@ -39,14 +39,13 @@ func open(npc: Npc) -> void:
 	_set_waiting(_npc.is_busy())
 	show()
 	_text_field.grab_focus()
+	if not _npc.is_busy():
+		_npc.greet()
 
-
-##Esc viene letto in _input, prima del campo di testo
 func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_request_close()
-
 
 ##Chiude il pannello, ma non mentre si aspetta una risposta.
 func _request_close() -> void:

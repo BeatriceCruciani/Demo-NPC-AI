@@ -10,6 +10,10 @@ const GENERAL_RULES := [
 	"Non promettere di fare cose che non rientrano tra le tue azioni: puoi solo parlare e compiere le azioni indicate nel formato.",
 	"Non affidare al giocatore prove, compiti o missioni: nel gioco non esistono.",
 ]
+##Didascalie per il saluto iniziale, inviate come messaggio del giocatore: così il modello
+##risponde a una situazione nuova invece di continuare la sua ultima battuta.
+const GREETING_FIRST := "[Il giocatore si avvicina per la prima volta. Salutalo tu per primo, in personaggio. In questa risposta non compiere azioni: usa l'azione nessuna.]"
+const GREETING_RETURN := "[Il giocatore si era allontanato e ora torna a parlarti. Salutalo di nuovo, in personaggio e tenendo conto di ciò che ricordi di lui, con una frase nuova: non ripetere frasi già dette. In questa risposta non compiere azioni: usa l'azione nessuna.]"
 
 
 ##Messaggi completi per una richiesta.
@@ -17,6 +21,16 @@ static func build_messages(profile: NpcProfile, memory: ConversationMemory, stat
 		mechanics: Array[NpcMechanic]) -> Array:
 	var messages: Array = [ChatMessage.system(build_system_prompt(profile, state, mechanics))]
 	messages.append_array(memory.get_context())
+	return messages
+
+
+##Messaggi per il saluto: gli stessi di una richiesta normale, più la didascalia della
+##situazione (primo incontro o ritorno). La didascalia non entra in memoria.
+static func build_greeting_messages(profile: NpcProfile, memory: ConversationMemory,
+		state: GameState, mechanics: Array[NpcMechanic]) -> Array:
+	var messages := build_messages(profile, memory, state, mechanics)
+	var first_meeting := messages.size() == 1  #solo il system prompt: la memoria è vuota
+	messages.append(ChatMessage.user(GREETING_FIRST if first_meeting else GREETING_RETURN))
 	return messages
 
 
