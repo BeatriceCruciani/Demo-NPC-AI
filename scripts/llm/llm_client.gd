@@ -1,38 +1,52 @@
 extends Node
 ##Unico punto di accesso dei personaggi ai modelli linguistici.
 ##Crea i backend descritti in backends.cfg, inoltra ogni richiesta a quello scelto
-##e registra l'esito nel log.
+##e registra l'esito nel log. Se un backend fallisce e la sua sezione indica un sostituto
+##(fallback), la stessa richiesta viene ripetuta con quello.
 
 const BACKENDS_PATH := "res://data/backends.cfg"
 const SECRETS_PATH := "res://secrets.cfg"
 const OPTIONAL_PARAMS := ["reasoning_effort", "temperature"]
 
-var _backends: Dictionary = {}
+var _backends: Dictionary = {}   #nome della sezione -> backend
+var _fallbacks: Dictionary = {}  #nome della sezione -> sezione da provare se fallisce
 
 
 func _ready() -> void:
 	_load_backends()
 
 
-##Invia i messaggi al backend indicato e registra l'esito.
+##Invia i messaggi al backend indicato; se fallisce prova i sostituti, ognuno al massimo
+##una volta. Ogni tentativo viene registrato. Restituisce l'esito dell'ultimo tentativo.
 ##npc_id e turn identificano la richiesta nel registro delle misure.
 ##json_output chiede una risposta in formato JSON.
 func chat(messages: Array, npc_id: String, turn: int, json_output: bool,
 		backend_name: String) -> LLMResult:
-	var backend: LLMBackend = _backends.get(backend_name)
+	var tried := PackedStringArray()
+	var current := backend_name
 	var result: LLMResult
-	if backend == null:
-		result = LLMResult.failure("backend '%s' non configurato" % backend_name, "")
-	else:
-		# Il metodo della classe astratta non contiene attese e l'analizzatore segnala
-		# l'await come superfluo, ma viene eseguito quello della sottoclasse, che è asincrono.
-		@warning_ignore("redundant_await")
-		result = await backend.send(messages, json_output)
-	MetricsLogger.log_request(npc_id, turn, result)
+	while not current.is_empty() and not tried.has(current):
+		tried.append(current)
+		result = await _send(messages, json_output, current)
+		MetricsLogger.log_request(npc_id, turn, result)
+		if result.ok:
+			break
+		current = _fallbacks.get(current, "")
 	return result
 
 
-##Crea un backend per ogni sezione di backends.cfg.
+##Un singolo tentativo con il backend indicato.
+func _send(messages: Array, json_output: bool, backend_name: String) -> LLMResult:
+	var backend: LLMBackend = _backends.get(backend_name)
+	if backend == null:
+		return LLMResult.failure("backend '%s' non configurato" % backend_name, "")
+	# Il metodo della classe astratta non contiene attese e l'analizzatore segnala
+	# l'await come superfluo, ma viene eseguito quello della sottoclasse, che è asincrono.
+	@warning_ignore("redundant_await")
+	return await backend.send(messages, json_output)
+
+
+##Crea un backend per ogni sezione di backends.cfg e ne legge l'eventuale sostituto.
 func _load_backends() -> void:
 	var config := _load_config(BACKENDS_PATH)
 	if config == null:
@@ -43,6 +57,9 @@ func _load_backends() -> void:
 		if backend != null:
 			_backends[section] = backend
 			add_child(backend)
+		var fallback: String = config.get_value(section, "fallback", "")
+		if not fallback.is_empty():
+			_fallbacks[section] = fallback
 
 
 ##Crea il backend di una sezione in base al suo tipo: è l'unico punto da modificare
