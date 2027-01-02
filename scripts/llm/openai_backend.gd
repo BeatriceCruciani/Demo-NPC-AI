@@ -1,7 +1,6 @@
 class_name OpenAIBackend
 extends LLMBackend
-##Backend per i servizi con API in formato OpenAI (servizi in cloud o server locali come Ollama).
-
+##Backend per i servizi con API in formato OpenAI
 const TYPE := "openai"
 const DEFAULT_TIMEOUT_SEC := 15.0
 const JSON_FORMAT := {"type": "json_object"}
@@ -22,7 +21,6 @@ func _init(url: String, model_name: String, api_key: String, options: Dictionary
 
 
 func send(messages: Array, json_output: bool = false) -> LLMResult:
-	# Un nodo HTTPRequest nuovo per ogni richiesta, eliminato alla fine
 	var http := HTTPRequest.new()
 	http.timeout = _timeout
 	add_child(http)
@@ -39,7 +37,7 @@ func send(messages: Array, json_output: bool = false) -> LLMResult:
 	return _parse_response(response, Time.get_ticks_msec() - start)
 
 
-##La chiave si aggiunge solo se presente: i server locali non la richiedono.
+##La chiave si aggiunge solo se presente.
 func _build_headers() -> PackedStringArray:
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	if not _api_key.is_empty():
@@ -56,7 +54,9 @@ func _build_body(messages: Array, json_output: bool) -> String:
 	return JSON.stringify(body)
 
 
-##Traduce la risposta HTTP in un LLMResult.
+##Traduce la risposta HTTP in un LLMResult. Se il servizio indica il proprio tempo di
+##elaborazione (Groq: usage.total_time, in secondi), lo conserva: la differenza con il
+##tempo misurato dal gioco è il tempo della rete.
 func _parse_response(response: Array, elapsed: int) -> LLMResult:
 	var status: int = response[0]
 	var code: int = response[1]
@@ -70,13 +70,17 @@ func _parse_response(response: Array, elapsed: int) -> LLMResult:
 	var text = _extract_text(data)
 	if typeof(text) != TYPE_STRING:
 		return LLMResult.failure("risposta del server non valida", model, elapsed)
+	var tokens := 0
+	var server_ms := -1
 	var usage = data.get("usage")
-	var tokens := int(usage.get("total_tokens", 0)) if typeof(usage) == TYPE_DICTIONARY else 0
-	return LLMResult.success(text, model, elapsed, tokens)
+	if typeof(usage) == TYPE_DICTIONARY:
+		tokens = int(usage.get("total_tokens", 0))
+		if usage.has("total_time"):
+			server_ms = int(float(usage["total_time"]) * 1000.0)
+	return LLMResult.success(text, model, elapsed, tokens, server_ms)
 
 
 ##Il testo della prima scelta, oppure null se la struttura non è quella attesa
-##(per esempio content nullo quando la risposta viene troncata o rifiutata).
 static func _extract_text(data: Variant) -> Variant:
 	if typeof(data) != TYPE_DICTIONARY:
 		return null
@@ -89,8 +93,7 @@ static func _extract_text(data: Variant) -> Variant:
 	return message.get("content")
 
 
-##Codice HTTP più il messaggio d'errore del servizio, se presente: spiega per esempio
-##perché una risposta in formato JSON è stata rifiutata.
+##Codice HTTP più il messaggio d'errore del servizio, se presente.
 static func _describe_http_error(code: int, data: Variant) -> String:
 	var description := "limite di richieste superato" if code == 429 else "errore HTTP %d" % code
 	if typeof(data) == TYPE_DICTIONARY and typeof(data.get("error")) == TYPE_DICTIONARY:
