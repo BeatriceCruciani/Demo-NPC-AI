@@ -1,14 +1,9 @@
 @abstract
 class_name CsvLogger
 extends Node
-##Classe base dei registri: aggiunge righe a un file CSV, creandolo con l'intestazione
-##al primo avvio. Ogni riga inizia con sessione e ora. Le sottoclassi indicano solo
-##il file e le proprie colonne
-const SEP := ";"  # punto e virgola: Excel in italiano apre il file già diviso in colonne
+const SEP := ";"
 const COMMON_COLUMNS := ["sessione", "ora"]
-const UTF8_BOM := [0xEF, 0xBB, 0xBF]  # senza BOM Excel legge il file come ANSI e rovina le lettere accentate
-
-##Identificativo della partita, unico per tutti i registri: permette di incrociare i file.
+const UTF8_BOM := [0xEF, 0xBB, 0xBF]
 static var session_id := ""
 
 var _file: FileAccess

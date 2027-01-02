@@ -4,3 +4,5 @@
 
 [node name="TestLLM" type="Node" unique_id=1451941341]
 script = ExtResource("1_ddcud")
+backend_name = "locale"
+script_path = "res://data/test/cliente_furbo.json"
